@@ -1,0 +1,223 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../shared/formatting/display_format.dart';
+import '../domain/payroll_period.dart';
+import '../domain/payroll_totals.dart';
+
+class PayrollScreen extends StatefulWidget {
+  const PayrollScreen({
+    super.key,
+    required this.startDay,
+    required this.onStartDayChanged,
+    required this.loadTotals,
+  });
+
+  final int startDay;
+  final Future<void> Function(int) onStartDayChanged;
+  final Future<PayrollTotals> Function(PayrollPeriod) loadTotals;
+
+  @override
+  State<PayrollScreen> createState() => _PayrollScreenState();
+}
+
+class _PayrollScreenState extends State<PayrollScreen> {
+  late int _startDay;
+  late PayrollPeriod _period;
+  late Future<PayrollTotals> _totals;
+  bool _savingStartDay = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _startDay = widget.startDay;
+    _period = PayrollPeriod.containing(DateTime.now(), _startDay);
+    _totals = widget.loadTotals(_period);
+  }
+
+  @override
+  void didUpdateWidget(covariant PayrollScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.startDay != _startDay && !_savingStartDay) {
+      _startDay = widget.startDay;
+      _period = PayrollPeriod.containing(DateTime.now(), _startDay);
+      _totals = widget.loadTotals(_period);
+    }
+  }
+
+  void _load() {
+    setState(() => _totals = widget.loadTotals(_period));
+  }
+
+  void _move(bool forward) {
+    setState(() {
+      _period = forward ? _period.next(_startDay) : _period.previous(_startDay);
+    });
+    _load();
+  }
+
+  Future<void> _changeStartDay(int? value) async {
+    if (value == null || value == _startDay || _savingStartDay) return;
+    setState(() => _savingStartDay = true);
+    try {
+      await widget.onStartDayChanged(value);
+      if (!mounted) return;
+      setState(() {
+        _startDay = value;
+        _period = PayrollPeriod.containing(DateTime.now(), _startDay);
+        _totals = widget.loadTotals(_period);
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Không lưu được ngày bắt đầu kỳ.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingStartDay = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final formatter = MaterialLocalizations.of(context).formatMediumDate;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tổng kết')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Kỳ lương', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Kỳ trước',
+                        onPressed: () => _move(false),
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${formatter(_period.start)} – ${formatter(_period.endInclusive)}',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Kỳ sau',
+                        onPressed: () => _move(true),
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Expanded(child: Text('Ngày bắt đầu kỳ')),
+                      DropdownButton<int>(
+                        value: _startDay,
+                        onChanged: _savingStartDay ? null : _changeStartDay,
+                        items: List.generate(
+                          31,
+                          (index) => DropdownMenuItem(
+                            value: index + 1,
+                            child: Text('${index + 1}'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FutureBuilder<PayrollTotals>(
+            future: _totals,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(28),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+              if (snapshot.hasError) {
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        const Text('Không tải được tổng kết kỳ lương.'),
+                        TextButton(
+                          onPressed: _load,
+                          child: const Text('Thử lại'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              final totals = snapshot.data;
+              if (totals == null) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Tổng thu nhập',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            formatVnd(totals.total),
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Theo nhiệm vụ', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  if (totals.groups.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(18),
+                        child: Text('Chưa có công trong kỳ này.'),
+                      ),
+                    )
+                  else
+                    ...totals.groups.map(
+                      (group) => Card(
+                        child: ListTile(
+                          title: Text(group.name),
+                          trailing: Text(
+                            formatVnd(group.amount),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
