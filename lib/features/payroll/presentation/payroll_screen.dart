@@ -48,6 +48,25 @@ class _PayrollScreenState extends State<PayrollScreen> {
     setState(() => _totals = widget.loadTotals(_period));
   }
 
+  Future<void> _pickPayrollDate() async {
+    final rangeStart = DateTime(2000);
+    final rangeEnd = DateTime(2100, 12, 31);
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _period.start.isBefore(rangeStart)
+          ? rangeStart
+          : (_period.start.isAfter(rangeEnd) ? rangeEnd : _period.start),
+      firstDate: rangeStart,
+      lastDate: rangeEnd,
+      helpText: 'Chọn ngày trong kỳ lương',
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _period = PayrollPeriod.containing(selected, _startDay);
+      _totals = widget.loadTotals(_period);
+    });
+  }
+
   void _move(bool forward) {
     setState(() {
       _period = forward ? _period.next(_startDay) : _period.previous(_startDay);
@@ -80,7 +99,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final formatter = MaterialLocalizations.of(context).formatMediumDate;
+    final formatter = MaterialLocalizations.of(context).formatCompactDate;
     return Scaffold(
       appBar: AppBar(title: const Text('Tổng kết')),
       body: ListView(
@@ -102,10 +121,17 @@ class _PayrollScreenState extends State<PayrollScreen> {
                         icon: const Icon(Icons.chevron_left),
                       ),
                       Expanded(
-                        child: Text(
-                          '${formatter(_period.start)} – ${formatter(_period.endInclusive)}',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.titleSmall,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: _pickPayrollDate,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Text(
+                              '${formatter(_period.start)} – ${formatter(_period.endInclusive)}',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                          ),
                         ),
                       ),
                       IconButton(
