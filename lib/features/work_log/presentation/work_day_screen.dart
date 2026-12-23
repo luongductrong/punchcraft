@@ -134,7 +134,7 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
                         Text(
                           _tasks.any((task) => !task.isCurrency)
                               ? 'Thêm công việc đã làm trong ngày này.'
-                              : 'Tạo công việc ở mục Nhiệm vụ để ghi công.',
+                              : 'Tạo công việc ở mục Công việc để ghi công.',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -478,7 +478,7 @@ class _BackdatedRuleDialogState extends State<_BackdatedRuleDialog> {
       setState(() => _error = error.message);
     } on FormatException {
       setState(
-        () => _error = 'Nhập số lượng quy đổi dương và chọn nhiệm vụ đích.',
+        () => _error = 'Nhập số lượng quy đổi dương và chọn công việc đích.',
       );
     }
   }

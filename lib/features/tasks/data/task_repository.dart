@@ -33,7 +33,7 @@ final class TaskRepository {
   ) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
-      throw const TaskValidationException('Hãy nhập tên nhiệm vụ.');
+      throw const TaskValidationException('Hãy nhập tên công việc.');
     }
     if (id == TaskDefinition.vndId) {
       throw const TaskValidationException('VND là đích quy đổi mặc định.');
@@ -43,11 +43,11 @@ final class TaskRepository {
       return await _database.transaction((transaction) async {
         final tasks = await load(executor: transaction);
         if (tasks.any((task) => task.id != id && task.name == trimmedName)) {
-          throw const TaskValidationException('Tên nhiệm vụ đã được sử dụng.');
+          throw const TaskValidationException('Tên công việc đã được sử dụng.');
         }
         if (id != null && !tasks.any((task) => task.id == id)) {
           throw const TaskValidationException(
-            'Nhiệm vụ này không còn tồn tại.',
+            'Công việc này không còn tồn tại.',
           );
         }
 
@@ -82,7 +82,7 @@ final class TaskRepository {
       });
     } on DatabaseException {
       throw const TaskValidationException(
-        'Không lưu được nhiệm vụ. Hãy thử lại.',
+        'Không lưu được công việc. Hãy thử lại.',
       );
     }
   }
@@ -98,7 +98,7 @@ final class TaskRepository {
         for (final task in tasks) {
           if (task.targetId == id) {
             throw TaskValidationException(
-              'Nhiệm vụ “${task.name}” đang quy đổi đến mục này.',
+              'Công việc “${task.name}” đang quy đổi đến mục này.',
             );
           }
         }
@@ -107,7 +107,7 @@ final class TaskRepository {
       });
     } on DatabaseException {
       throw const TaskValidationException(
-        'Không xoá được nhiệm vụ. Hãy thử lại.',
+        'Không xoá được công việc. Hãy thử lại.',
       );
     }
   }

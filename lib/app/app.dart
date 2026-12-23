@@ -127,7 +127,7 @@ class _AppHomeState extends State<_AppHome> {
         ),
         NavigationDestination(
           icon: Icon(Icons.list_alt_outlined),
-          label: 'Nhiệm vụ',
+          label: 'Công việc',
         ),
         NavigationDestination(
           icon: Icon(Icons.summarize_outlined),

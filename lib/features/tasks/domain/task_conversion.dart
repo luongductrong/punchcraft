@@ -24,7 +24,7 @@ final class TaskConversion {
     while (currentId != TaskDefinition.vndId) {
       if (!visited.add(currentId)) {
         throw const TaskValidationException(
-          'Quy đổi bị trỏ vòng. Hãy chọn một nhiệm vụ đích khác.',
+          'Quy đổi bị trỏ vòng. Hãy chọn một công việc đích khác.',
         );
       }
       final task = _tasks[currentId];
@@ -32,14 +32,16 @@ final class TaskConversion {
       final targetId = task?.targetId;
       if (rate == null || !rate.isPositive || targetId == null) {
         throw const TaskValidationException(
-          'Mỗi nhiệm vụ cần có tỷ lệ dương và quy đổi được đến VND.',
+          'Mỗi công việc cần có tỷ lệ dương và quy đổi được đến VND.',
         );
       }
       amount *= rate;
       currentId = targetId;
     }
     if (!_tasks.containsKey(TaskDefinition.vndId)) {
-      throw const TaskValidationException('Bảng nhiệm vụ thiếu đích VND.');
+      throw const TaskValidationException(
+        'Danh sách công việc thiếu đích VND.',
+      );
     }
     return amount;
   }

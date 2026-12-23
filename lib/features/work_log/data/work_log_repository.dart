@@ -72,7 +72,7 @@ final class WorkLogRepository {
       return tasks.values.toList(growable: false);
     } on DatabaseException {
       throw const WorkLogException(
-        'Không đọc được danh mục nhiệm vụ. Hãy thử lại.',
+        'Không đọc được danh sách công việc. Hãy thử lại.',
       );
     }
   }
@@ -88,7 +88,7 @@ final class WorkLogRepository {
       throw const WorkLogException('Số lượng phải là số thập phân dương.');
     }
     if (taskId == TaskDefinition.vndId) {
-      throw const WorkLogException('Hãy chọn nhiệm vụ để ghi công.');
+      throw const WorkLogException('Hãy chọn công việc để ghi công.');
     }
 
     try {
@@ -133,7 +133,7 @@ final class WorkLogRepository {
             final task = catalog[missingId];
             if (task == null) {
               throw const WorkLogException(
-                'Nhiệm vụ này không còn trong danh mục.',
+                'Công việc này không còn trong danh sách.',
               );
             }
             tasks[task.id] = task;

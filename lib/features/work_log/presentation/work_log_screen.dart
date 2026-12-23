@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../payroll/domain/payroll_period.dart';
 import '../../../shared/formatting/display_format.dart';
+import '../../payroll/domain/payroll_period.dart';
 import '../data/work_log_repository.dart';
 import '../domain/work_day.dart';
 import 'work_day_screen.dart';
@@ -22,26 +22,28 @@ class WorkLogScreen extends StatefulWidget {
 }
 
 class _WorkLogScreenState extends State<WorkLogScreen> {
+  final _verticalScroll = ScrollController();
+  final _horizontalScroll = ScrollController();
+  final _dayKeys = List.generate(31, (_) => GlobalKey());
+
   DateTime _anchor = DateUtils.dateOnly(DateTime.now());
-  bool _monthView = true;
+  DateTime? _scrollTarget;
   bool _loading = true;
   Object? _error;
   List<WorkDay> _days = const [];
   int _loadRequest = 0;
 
-  DateTime get _rangeStart {
-    if (_monthView) return DateTime(_anchor.year, _anchor.month);
-    return DateUtils.addDaysToDate(_anchor, 1 - _anchor.weekday);
-  }
-
-  DateTime get _rangeEnd => _monthView
-      ? DateTime(_rangeStart.year, _rangeStart.month + 1)
-      : DateUtils.addDaysToDate(_rangeStart, 7);
-
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _verticalScroll.dispose();
+    _horizontalScroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -51,12 +53,16 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
       _error = null;
     });
     try {
-      final days = await widget.repository.loadDays(_rangeStart, _rangeEnd);
+      final days = await widget.repository.loadDays(
+        DateTime(_anchor.year, _anchor.month),
+        DateTime(_anchor.year, _anchor.month + 1),
+      );
       if (!mounted || request != _loadRequest) return;
       setState(() {
         _days = days;
         _loading = false;
       });
+      _scrollAfterLayout();
     } catch (error) {
       if (!mounted || request != _loadRequest) return;
       setState(() {
@@ -66,13 +72,36 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
     }
   }
 
-  void _move(int amount) {
+  void _showDate(DateTime date) {
+    final sameMonth = DateUtils.isSameMonth(date, _anchor);
     setState(() {
-      _anchor = _monthView
-          ? DateTime(_anchor.year, _anchor.month + amount, 1)
-          : DateUtils.addDaysToDate(_anchor, amount * 7);
+      _anchor = date;
+      _scrollTarget = date;
     });
-    _load();
+    if (!sameMonth || _error != null) {
+      _load();
+    } else if (!_loading) {
+      _scrollAfterLayout();
+    }
+  }
+
+  void _scrollAfterLayout() {
+    final target = _scrollTarget;
+    if (target == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _scrollTarget != target || !_verticalScroll.hasClients) {
+        return;
+      }
+      final row = _dayKeys[target.day - 1].currentContext?.findRenderObject();
+      if (row == null || !row.attached) return;
+      _scrollTarget = null;
+      // Only reveal the row in the vertical viewport.
+      _verticalScroll.position.ensureVisible(
+        row,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   Future<void> _pickDate() async {
@@ -80,12 +109,11 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
       context: context,
       initialDate: _anchor,
       firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      lastDate: DateTime(2100, 12, 31),
       helpText: 'Chọn ngày',
     );
     if (picked == null || !mounted) return;
-    setState(() => _anchor = picked);
-    _load();
+    _showDate(picked);
   }
 
   Future<void> _openDay(DateTime date) async {
@@ -101,10 +129,6 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
   @override
   Widget build(BuildContext context) {
     final daysByDate = {for (final day in _days) day.date: day};
-    final dates = List.generate(
-      _monthView ? DateUtils.getDaysInMonth(_anchor.year, _anchor.month) : 7,
-      (index) => DateUtils.addDaysToDate(_rangeStart, index),
-    );
 
     return Scaffold(
       appBar: AppBar(
@@ -117,10 +141,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
           ),
           IconButton(
             tooltip: 'Hôm nay',
-            onPressed: () {
-              setState(() => _anchor = DateUtils.dateOnly(DateTime.now()));
-              _load();
-            },
+            onPressed: () => _showDate(DateUtils.dateOnly(DateTime.now())),
             icon: const Icon(Icons.today_outlined),
           ),
         ],
@@ -137,8 +158,9 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
             child: Row(
               children: [
                 IconButton(
-                  onPressed: () => _move(-1),
-                  tooltip: _monthView ? 'Tháng trước' : 'Tuần trước',
+                  onPressed: () =>
+                      _showDate(DateTime(_anchor.year, _anchor.month - 1)),
+                  tooltip: 'Tháng trước',
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Expanded(
@@ -148,9 +170,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Text(
-                        _monthView
-                            ? _monthTitle(_anchor)
-                            : '${_shortDate(_rangeStart)} – ${_shortDate(DateUtils.addDaysToDate(_rangeEnd, -1))}',
+                        _monthTitle(_anchor),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
@@ -158,23 +178,13 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => _move(1),
-                  tooltip: _monthView ? 'Tháng sau' : 'Tuần sau',
+                  onPressed: () =>
+                      _showDate(DateTime(_anchor.year, _anchor.month + 1)),
+                  tooltip: 'Tháng sau',
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],
             ),
-          ),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Tuần')),
-              ButtonSegment(value: true, label: Text('Tháng')),
-            ],
-            selected: {_monthView},
-            onSelectionChanged: (values) {
-              setState(() => _monthView = values.first);
-              _load();
-            },
           ),
           const _Legend(),
           const Divider(height: 1),
@@ -183,14 +193,15 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
                 ? WorkLogLoadError(onRetry: _load)
-                : RefreshIndicator(
+                : _WorkLogTable(
+                    month: _anchor,
+                    daysByDate: daysByDate,
+                    payrollStartDay: widget.payrollStartDay,
+                    dayKeys: _dayKeys,
+                    verticalScroll: _verticalScroll,
+                    horizontalScroll: _horizontalScroll,
+                    onOpenDay: _openDay,
                     onRefresh: _load,
-                    child: _WorkLogTable(
-                      dates: dates,
-                      daysByDate: daysByDate,
-                      payrollStartDay: widget.payrollStartDay,
-                      onOpenDay: _openDay,
-                    ),
                   ),
           ),
         ],
@@ -206,213 +217,115 @@ class _Legend extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
     child: const Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.circle, size: 12, color: Colors.teal),
+        Icon(Icons.circle, size: 12, color: _todayColor),
         SizedBox(width: 6),
-        Text('Hôm nay'),
+        Flexible(child: Text('Hôm nay')),
         SizedBox(width: 18),
-        Icon(Icons.payments_outlined, size: 16, color: Colors.deepOrange),
+        Icon(Icons.circle, size: 12, color: _paydayColor),
         SizedBox(width: 6),
-        Text('Ngày chốt lương'),
+        Flexible(child: Text('Ngày chốt lương')),
       ],
     ),
   );
 }
 
+const _dateWidth = 116.0;
+const _totalWidth = 130.0;
+const _minRowHeight = 62.0;
+const _todayColor = Colors.teal;
+const _paydayColor = Colors.deepOrange;
+
 class _WorkLogTable extends StatelessWidget {
   const _WorkLogTable({
-    required this.dates,
+    required this.month,
     required this.daysByDate,
     required this.payrollStartDay,
+    required this.dayKeys,
+    required this.verticalScroll,
+    required this.horizontalScroll,
     required this.onOpenDay,
+    required this.onRefresh,
   });
 
-  final List<DateTime> dates;
+  final DateTime month;
   final Map<DateTime, WorkDay> daysByDate;
   final int payrollStartDay;
+  final List<GlobalKey> dayKeys;
+  final ScrollController verticalScroll;
+  final ScrollController horizontalScroll;
   final ValueChanged<DateTime> onOpenDay;
+  final RefreshCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final dayCount = DateUtils.getDaysInMonth(month.year, month.month);
     return LayoutBuilder(
       builder: (context, constraints) {
-        const dateWidth = 116.0;
-        final detailWidth = (constraints.maxWidth - dateWidth - 130)
-            .clamp(204.0, 560.0)
-            .toDouble();
-        final totalWidth = 130.0;
-        final width = dateWidth + detailWidth + totalWidth;
+        final width = constraints.maxWidth.clamp(
+          _dateWidth + 204 + _totalWidth,
+          double.infinity,
+        );
         return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
+          key: const PageStorageKey('work-log-horizontal'),
+          controller: horizontalScroll,
           scrollDirection: Axis.horizontal,
           child: SizedBox(
             width: width,
             child: Column(
               children: [
-                Container(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  child: const Row(
-                    children: [
-                      SizedBox(
-                        width: 92,
-                        child: Text('NGÀY', style: _headStyle),
-                      ),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Text('CÔNG VIỆC · SỐ LƯỢNG', style: _headStyle),
-                      ),
-                      SizedBox(width: 12),
-                      SizedBox(
-                        width: 118,
-                        child: Text(
-                          'TỔNG NGÀY',
-                          textAlign: TextAlign.right,
-                          style: _headStyle,
-                        ),
-                      ),
-                    ],
+                _PinnedDateRow(
+                  scrollController: horizontalScroll,
+                  background: colors.surfaceContainerHighest,
+                  dateCell: const Text('NGÀY', style: _headStyle),
+                  details: const _WorkColumns(
+                    work: Text('CÔNG VIỆC · SỐ LƯỢNG', style: _headStyle),
+                    total: Text(
+                      'TỔNG NGÀY',
+                      textAlign: TextAlign.end,
+                      style: _headStyle,
+                    ),
                   ),
                 ),
                 Expanded(
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(bottom: 80),
-                    itemCount: dates.length,
-                    itemBuilder: (context, index) {
-                      final date = dates[index];
-                      final day = daysByDate[date];
-                      final today = DateUtils.isSameDay(date, DateTime.now());
-                      final payday = PayrollPeriod.containing(
-                        date,
-                        payrollStartDay,
-                      ).endInclusive;
-                      final paydayHit = DateUtils.isSameDay(date, payday);
-                      return InkWell(
-                        onTap: () => onOpenDay(date),
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 62),
-                          decoration: BoxDecoration(
-                            color: today
-                                ? Theme.of(context).colorScheme.primaryContainer
-                                      .withValues(alpha: .32)
-                                : null,
-                            border: const Border(
-                              bottom: BorderSide(color: Color(0xFFE5E7EB)),
-                            ),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: 92,
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _shortDate(date),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          Text(
-                                            _weekday(date),
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodySmall,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (paydayHit)
-                                      const Icon(
-                                        Icons.payments_outlined,
-                                        size: 18,
-                                        color: Colors.deepOrange,
-                                      )
-                                    else if (today)
-                                      const Icon(
-                                        Icons.circle,
-                                        size: 10,
-                                        color: Colors.teal,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: day == null || day.entries.isEmpty
-                                    ? Text(
-                                        '—',
-                                        style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .outline,
-                                        ),
-                                      )
-                                    : Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          for (final entry in day.entries)
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                bottom: 3,
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  Expanded(
-                                                    child: Text(
-                                                      '• ${entry.taskName}  ·  ${entry.quantity}',
-                                                      maxLines: 2,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 10),
-                                                  Flexible(
-                                                    child: Text(
-                                                      formatVnd(entry.amount),
-                                                      textAlign: TextAlign.end,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                              ),
-                              const SizedBox(width: 12),
-                              SizedBox(
-                                width: 118,
-                                child: Text(
-                                  day == null ? '—' : formatVnd(day.total),
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: day == null
-                                        ? Theme.of(context).colorScheme.outline
-                                        : null,
-                                  ),
-                                ),
-                              ),
-                            ],
+                  child: LayoutBuilder(
+                    builder: (context, viewport) => RefreshIndicator(
+                      onRefresh: onRefresh,
+                      child: SingleChildScrollView(
+                        key: const PageStorageKey('work-log-vertical'),
+                        controller: verticalScroll,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        // Leave enough room to align even the last day under the header.
+                        padding: EdgeInsets.only(
+                          bottom: (viewport.maxHeight - _minRowHeight).clamp(
+                            80.0,
+                            double.infinity,
                           ),
                         ),
-                      );
-                    },
+                        child: Column(
+                          children: [
+                            for (var day = 1; day <= dayCount; day++)
+                              _WorkLogDayRow(
+                                key: dayKeys[day - 1],
+                                date: DateTime(month.year, month.month, day),
+                                workDay:
+                                    daysByDate[DateTime(
+                                      month.year,
+                                      month.month,
+                                      day,
+                                    )],
+                                today: today,
+                                payrollStartDay: payrollStartDay,
+                                horizontalScroll: horizontalScroll,
+                                onOpen: onOpenDay,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -422,6 +335,183 @@ class _WorkLogTable extends StatelessWidget {
       },
     );
   }
+}
+
+class _WorkLogDayRow extends StatelessWidget {
+  const _WorkLogDayRow({
+    super.key,
+    required this.date,
+    required this.workDay,
+    required this.today,
+    required this.payrollStartDay,
+    required this.horizontalScroll,
+    required this.onOpen,
+  });
+
+  final DateTime date;
+  final WorkDay? workDay;
+  final DateTime today;
+  final int payrollStartDay;
+  final ScrollController horizontalScroll;
+  final ValueChanged<DateTime> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isToday = DateUtils.isSameDay(date, today);
+    final payday = PayrollPeriod.containing(date, payrollStartDay).endInclusive;
+    final isPayday = DateUtils.isSameDay(date, payday);
+    final dateLabel = _shortDate(date);
+    final entries = workDay?.entries ?? const <WorkEntry>[];
+    final background = isToday
+        ? Color.alphaBlend(_todayColor.withValues(alpha: .08), colors.surface)
+        : colors.surface;
+    return InkWell(
+      onTap: () => onOpen(date),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: _minRowHeight),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+        ),
+        child: _PinnedDateRow(
+          scrollController: horizontalScroll,
+          background: background,
+          dateCell: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dateLabel,
+                semanticsLabel: [
+                  dateLabel,
+                  if (isToday) 'Hôm nay',
+                  if (isPayday) 'Ngày chốt lương',
+                ].join(', '),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: isPayday
+                      ? _paydayColor
+                      : (isToday ? _todayColor : null),
+                ),
+              ),
+              Text(_weekday(date), style: theme.textTheme.bodySmall),
+            ],
+          ),
+          details: _WorkColumns(
+            work: entries.isEmpty
+                ? Text('—', style: TextStyle(color: colors.outline))
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final entry in entries)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '• ${entry.taskName}  ·  ${entry.quantity}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  formatVnd(entry.amount),
+                                  textAlign: TextAlign.end,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+            total: Text(
+              workDay == null ? '—' : formatVnd(workDay!.total),
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: workDay == null ? colors.outline : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PinnedDateRow extends StatelessWidget {
+  const _PinnedDateRow({
+    required this.scrollController,
+    required this.background,
+    required this.dateCell,
+    required this.details,
+  });
+
+  final ScrollController scrollController;
+  final Color background;
+  final Widget dateCell;
+  final Widget details;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: background,
+    child: IntrinsicHeight(
+      child: Row(
+        // Lay out the date on the left and paint it after the scrolling cells.
+        textDirection: TextDirection.rtl,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: details),
+          ListenableBuilder(
+            listenable: scrollController,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(
+                scrollController.hasClients ? scrollController.offset : 0,
+                0,
+              ),
+              child: child,
+            ),
+            child: Container(
+              width: _dateWidth,
+              decoration: BoxDecoration(
+                color: background,
+                border: Border(
+                  right: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: dateCell,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _WorkColumns extends StatelessWidget {
+  const _WorkColumns({required this.work, required this.total});
+
+  final Widget work;
+  final Widget total;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: work),
+        const SizedBox(width: 12),
+        SizedBox(width: _totalWidth - 12, child: total),
+      ],
+    ),
+  );
 }
 
 const _headStyle = TextStyle(

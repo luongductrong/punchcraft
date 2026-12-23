@@ -191,7 +191,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text('Theo nhiệm vụ', style: theme.textTheme.titleMedium),
+                  Text('Theo công việc', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   if (totals.groups.isEmpty)
                     const Card(

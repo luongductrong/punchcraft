@@ -46,7 +46,7 @@ class _TasksScreenState extends State<TasksScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Xóa nhiệm vụ?'),
+        title: const Text('Xóa công việc?'),
         content: Text('Bạn có chắc muốn xóa “${task.name}”?'),
         actions: [
           TextButton(
@@ -65,7 +65,7 @@ class _TasksScreenState extends State<TasksScreen> {
     setState(() => _busy = true);
     try {
       await widget.onDelete(task.id);
-      if (mounted) _showMessage('Đã xóa nhiệm vụ.');
+      if (mounted) _showMessage('Đã xóa công việc.');
     } catch (error) {
       if (mounted) _showMessage(_taskErrorMessage(error));
     } finally {
@@ -91,7 +91,7 @@ class _TasksScreenState extends State<TasksScreen> {
   Widget build(BuildContext context) {
     final tasks = widget.tasks.where((task) => !task.isCurrency).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Nhiệm vụ')),
+      appBar: AppBar(title: const Text('Công việc')),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : tasks.isEmpty
@@ -113,7 +113,7 @@ class _TasksScreenState extends State<TasksScreen> {
                       '${task.rate ?? '—'} → ${_targetName(task.targetId)}',
                     ),
                     trailing: PopupMenuButton<String>(
-                      tooltip: 'Tùy chọn nhiệm vụ',
+                      tooltip: 'Tùy chọn công việc',
                       onSelected: (value) {
                         if (value == 'edit') _editTask(task);
                         if (value == 'delete') {
@@ -138,7 +138,7 @@ class _TasksScreenState extends State<TasksScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : () => _editTask(),
         icon: const Icon(Icons.add),
-        label: const Text('Thêm nhiệm vụ'),
+        label: const Text('Thêm công việc'),
       ),
     );
   }
@@ -161,11 +161,11 @@ class _EmptyTasks extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Chưa có nhiệm vụ',
+            'Chưa có công việc',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 6),
-          const Text('Thêm nhiệm vụ để thiết lập số lượng quy đổi.'),
+          const Text('Thêm công việc để thiết lập số lượng quy đổi.'),
         ],
       ),
     ),
@@ -247,77 +247,94 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        constraints: const BoxConstraints(maxWidth: 640),
         title: Text(
-          widget.task == null ? 'Thêm nhiệm vụ' : 'Chỉnh sửa nhiệm vụ',
+          widget.task == null ? 'Thêm công việc' : 'Chỉnh sửa công việc',
         ),
-        content: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: _nameController,
-                  enabled: !_saving,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Tên nhiệm vụ'),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Vui lòng nhập tên nhiệm vụ.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _rateController,
-                  enabled: !_saving,
-                  keyboardType: TextInputType.text,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,/\-+ ]')),
-                  ],
-                  decoration: const InputDecoration(
-                    labelText: 'Số lượng quy đổi',
-                    hintText: 'Ví dụ: 500000 hoặc 1/8',
-                  ),
-                  validator: (value) {
-                    final text = value?.trim() ?? '';
-                    if (text.isEmpty) return 'Vui lòng nhập số lượng quy đổi.';
-                    try {
-                      if (!ExactValue.parse(text).isPositive) {
-                        return 'Số lượng quy đổi phải lớn hơn 0.';
-                      }
-                    } on FormatException {
-                      return 'Số lượng không hợp lệ. Hãy nhập số hoặc phân số.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<int>(
-                  initialValue: selectedTarget,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Quy đổi thành'),
-                  items: targets
-                      .map(
-                        (target) => DropdownMenuItem<int>(
-                          value: target.id,
-                          child: Text(target.isCurrency ? 'VND' : target.name),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: _saving
-                      ? null
-                      : (value) => setState(() => _targetId = value),
-                ),
-                if (_error case final error?) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    error,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+        content: SizedBox(
+          width: 560,
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: _nameController,
+                    enabled: !_saving,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Tên công việc',
+                      errorMaxLines: 8,
                     ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Vui lòng nhập tên công việc.'
+                        : null,
                   ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _rateController,
+                    enabled: !_saving,
+                    keyboardType: TextInputType.text,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'[0-9.,/\-+ ]'),
+                      ),
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'Số lượng quy đổi',
+                      hintText: 'Ví dụ: 500000 hoặc 1/8',
+                      errorMaxLines: 8,
+                    ),
+                    validator: (value) {
+                      final text = value?.trim() ?? '';
+                      if (text.isEmpty) {
+                        return 'Vui lòng nhập số lượng quy đổi.';
+                      }
+                      try {
+                        if (!ExactValue.parse(text).isPositive) {
+                          return 'Số lượng quy đổi phải lớn hơn 0.';
+                        }
+                      } on FormatException {
+                        return 'Số lượng không hợp lệ. Hãy nhập số hoặc phân số.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    initialValue: selectedTarget,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Quy đổi thành',
+                    ),
+                    items: targets
+                        .map(
+                          (target) => DropdownMenuItem<int>(
+                            value: target.id,
+                            child: Text(
+                              target.isCurrency ? 'VND' : target.name,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() => _targetId = value),
+                  ),
+                  if (_error case final error?) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      error,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -338,4 +355,4 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
 
 String _taskErrorMessage(Object error) => error is TaskValidationException
     ? error.message
-    : 'Không cập nhật được nhiệm vụ. Hãy thử lại.';
+    : 'Không cập nhật được công việc. Hãy thử lại.';
