@@ -10,8 +10,8 @@ class PunchcraftApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Punchcraft',
-    debugShowCheckedModeBanner: false,
+    title: 'Sổ công',
+    debugShowCheckedModeBanner: true,
     theme: ThemeData(
       colorSchemeSeed: const Color(0xFF28664A),
       dialogTheme: const DialogThemeData(
