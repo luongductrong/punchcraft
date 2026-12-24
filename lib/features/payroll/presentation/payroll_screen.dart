@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/formatting/display_format.dart';
+import '../../../shared/widgets/app_date_picker.dart';
 import '../domain/payroll_period.dart';
 import '../domain/payroll_totals.dart';
 
@@ -51,7 +52,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
   Future<void> _pickPayrollDate() async {
     final rangeStart = DateTime(2000);
     final rangeEnd = DateTime(2100, 12, 31);
-    final selected = await showDatePicker(
+    final selected = await showAppDatePicker(
       context: context,
       initialDate: _period.start.isBefore(rangeStart)
           ? rangeStart

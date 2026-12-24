@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/formatting/display_format.dart';
+import '../../../shared/widgets/app_date_picker.dart';
 import '../../payroll/domain/payroll_period.dart';
 import '../data/work_log_repository.dart';
 import '../domain/work_day.dart';
@@ -105,7 +106,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: _anchor,
       firstDate: DateTime(2000),
@@ -231,11 +232,13 @@ class _Legend extends StatelessWidget {
   );
 }
 
-const _dateWidth = 116.0;
-const _totalWidth = 130.0;
 const _minRowHeight = 62.0;
 const _todayColor = Colors.teal;
 const _paydayColor = Colors.deepOrange;
+const _cellPadding = 12.0;
+const _columnLabels = ['CÔNG VIỆC', 'SỐ LƯỢNG', 'THÀNH TIỀN', 'TỔNG NGÀY'];
+const _dateTextStyle = TextStyle(fontWeight: FontWeight.w600);
+const _totalTextStyle = TextStyle(fontWeight: FontWeight.w700);
 
 class _WorkLogTable extends StatelessWidget {
   const _WorkLogTable({
@@ -260,15 +263,66 @@ class _WorkLogTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final today = DateUtils.dateOnly(DateTime.now());
     final dayCount = DateUtils.getDaysInMonth(month.year, month.month);
+    final dates = List.generate(
+      dayCount,
+      (index) => DateTime(month.year, month.month, index + 1),
+    );
+    final bodyStyle =
+        theme.textTheme.bodyMedium ?? DefaultTextStyle.of(context).style;
+    final headerStyle = bodyStyle.merge(_headStyle);
+    final totalStyle = bodyStyle.merge(_totalTextStyle);
+    final dateStyle = bodyStyle.merge(_dateTextStyle);
+    final weekdayStyle = bodyStyle.merge(theme.textTheme.bodySmall);
+
+    double textWidth(String value, TextStyle style) =>
+        TextPainter.computeMaxIntrinsicWidth(
+          text: TextSpan(text: value, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.localeOf(context),
+        ).ceilToDouble() +
+        _cellPadding * 2;
+
+    var dateWidth = textWidth('NGÀY', headerStyle) + 1;
+    final widths = [
+      for (final label in _columnLabels) textWidth(label, headerStyle),
+    ];
+    for (final date in dates) {
+      dateWidth = dateWidth.clamp(
+        textWidth(_shortDate(date), dateStyle) + 1,
+        double.infinity,
+      );
+      dateWidth = dateWidth.clamp(
+        textWidth(_weekday(date), weekdayStyle) + 1,
+        double.infinity,
+      );
+      final day = daysByDate[date];
+      if (day == null) continue;
+      for (final entry in day.entries) {
+        final cells = _entryCells(entry);
+        for (var index = 0; index < cells.length; index++) {
+          widths[index] = widths[index].clamp(
+            textWidth(cells[index], bodyStyle),
+            double.infinity,
+          );
+        }
+      }
+      widths[3] = widths[3].clamp(
+        textWidth(formatVnd(day.total), totalStyle),
+        double.infinity,
+      );
+    }
+    final contentWidth = widths.fold(dateWidth, (sum, width) => sum + width);
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth.clamp(
-          _dateWidth + 204 + _totalWidth,
-          double.infinity,
-        );
+        final width = constraints.maxWidth.clamp(contentWidth, double.infinity);
+        final columnWidths = [...widths];
+        columnWidths[0] += width - contentWidth;
         return SingleChildScrollView(
           key: const PageStorageKey('work-log-horizontal'),
           controller: horizontalScroll,
@@ -280,13 +334,14 @@ class _WorkLogTable extends StatelessWidget {
                 _PinnedDateRow(
                   scrollController: horizontalScroll,
                   background: colors.surfaceContainerHighest,
-                  dateCell: const Text('NGÀY', style: _headStyle),
-                  details: const _WorkColumns(
-                    work: Text('CÔNG VIỆC · SỐ LƯỢNG', style: _headStyle),
-                    total: Text(
-                      'TỔNG NGÀY',
-                      textAlign: TextAlign.end,
-                      style: _headStyle,
+                  dateWidth: dateWidth,
+                  dateCell: Text('NGÀY', style: headerStyle, softWrap: false),
+                  details: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: _WorkColumns(
+                      widths: columnWidths,
+                      cells: _columnLabels,
+                      style: headerStyle,
                     ),
                   ),
                 ),
@@ -307,16 +362,15 @@ class _WorkLogTable extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
-                            for (var day = 1; day <= dayCount; day++)
+                            for (final date in dates)
                               _WorkLogDayRow(
-                                key: dayKeys[day - 1],
-                                date: DateTime(month.year, month.month, day),
-                                workDay:
-                                    daysByDate[DateTime(
-                                      month.year,
-                                      month.month,
-                                      day,
-                                    )],
+                                key: dayKeys[date.day - 1],
+                                date: date,
+                                workDay: daysByDate[date],
+                                dateWidth: dateWidth,
+                                columnWidths: columnWidths,
+                                bodyStyle: bodyStyle,
+                                totalStyle: totalStyle,
                                 today: today,
                                 payrollStartDay: payrollStartDay,
                                 horizontalScroll: horizontalScroll,
@@ -342,6 +396,10 @@ class _WorkLogDayRow extends StatelessWidget {
     super.key,
     required this.date,
     required this.workDay,
+    required this.dateWidth,
+    required this.columnWidths,
+    required this.bodyStyle,
+    required this.totalStyle,
     required this.today,
     required this.payrollStartDay,
     required this.horizontalScroll,
@@ -350,6 +408,10 @@ class _WorkLogDayRow extends StatelessWidget {
 
   final DateTime date;
   final WorkDay? workDay;
+  final double dateWidth;
+  final List<double> columnWidths;
+  final TextStyle bodyStyle;
+  final TextStyle totalStyle;
   final DateTime today;
   final int payrollStartDay;
   final ScrollController horizontalScroll;
@@ -377,63 +439,68 @@ class _WorkLogDayRow extends StatelessWidget {
         child: _PinnedDateRow(
           scrollController: horizontalScroll,
           background: background,
+          dateWidth: dateWidth,
           dateCell: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 dateLabel,
+                softWrap: false,
                 semanticsLabel: [
                   dateLabel,
                   if (isToday) 'Hôm nay',
                   if (isPayday) 'Ngày chốt lương',
                 ].join(', '),
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: isPayday
-                      ? _paydayColor
-                      : (isToday ? _todayColor : null),
-                ),
+                style: bodyStyle
+                    .merge(_dateTextStyle)
+                    .copyWith(
+                      color: isPayday
+                          ? _paydayColor
+                          : (isToday ? _todayColor : null),
+                    ),
               ),
-              Text(_weekday(date), style: theme.textTheme.bodySmall),
+              Text(
+                _weekday(date),
+                style: bodyStyle.merge(theme.textTheme.bodySmall),
+                softWrap: false,
+              ),
             ],
           ),
-          details: _WorkColumns(
-            work: entries.isEmpty
-                ? Text('—', style: TextStyle(color: colors.outline))
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          details: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
                     children: [
+                      if (entries.isEmpty)
+                        _WorkColumns(
+                          widths: columnWidths,
+                          cells: const ['—', '', ''],
+                          style: bodyStyle.copyWith(color: colors.outline),
+                        ),
                       for (final entry in entries)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 3),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '• ${entry.taskName}  ·  ${entry.quantity}',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Flexible(
-                                child: Text(
-                                  formatVnd(entry.amount),
-                                  textAlign: TextAlign.end,
-                                ),
-                              ),
-                            ],
+                          child: _WorkColumns(
+                            widths: columnWidths,
+                            cells: _entryCells(entry),
+                            style: bodyStyle,
                           ),
                         ),
                     ],
                   ),
-            total: Text(
-              workDay == null ? '—' : formatVnd(workDay!.total),
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: workDay == null ? colors.outline : null,
-              ),
+                ),
+                _WorkCell(
+                  width: columnWidths.last,
+                  label: workDay == null ? '—' : formatVnd(workDay!.total),
+                  style: totalStyle.copyWith(
+                    color: workDay == null ? colors.outline : null,
+                  ),
+                  numeric: true,
+                ),
+              ],
             ),
           ),
         ),
@@ -446,12 +513,14 @@ class _PinnedDateRow extends StatelessWidget {
   const _PinnedDateRow({
     required this.scrollController,
     required this.background,
+    required this.dateWidth,
     required this.dateCell,
     required this.details,
   });
 
   final ScrollController scrollController;
   final Color background;
+  final double dateWidth;
   final Widget dateCell;
   final Widget details;
 
@@ -475,7 +544,7 @@ class _PinnedDateRow extends StatelessWidget {
               child: child,
             ),
             child: Container(
-              width: _dateWidth,
+              width: dateWidth,
               decoration: BoxDecoration(
                 color: background,
                 border: Border(
@@ -484,7 +553,10 @@ class _PinnedDateRow extends StatelessWidget {
                   ),
                 ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: _cellPadding,
+                vertical: 10,
+              ),
               child: dateCell,
             ),
           ),
@@ -495,24 +567,62 @@ class _PinnedDateRow extends StatelessWidget {
 }
 
 class _WorkColumns extends StatelessWidget {
-  const _WorkColumns({required this.work, required this.total});
+  const _WorkColumns({
+    required this.widths,
+    required this.cells,
+    required this.style,
+  });
 
-  final Widget work;
-  final Widget total;
+  final List<double> widths;
+  final List<String> cells;
+  final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: work),
-        const SizedBox(width: 12),
-        SizedBox(width: _totalWidth - 12, child: total),
-      ],
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var index = 0; index < cells.length; index++)
+        _WorkCell(
+          width: widths[index],
+          label: cells[index],
+          style: style,
+          numeric: index > 0,
+        ),
+    ],
+  );
+}
+
+class _WorkCell extends StatelessWidget {
+  const _WorkCell({
+    required this.width,
+    required this.label,
+    required this.style,
+    required this.numeric,
+  });
+
+  final double width;
+  final String label;
+  final TextStyle style;
+  final bool numeric;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    padding: const EdgeInsets.symmetric(horizontal: _cellPadding),
+    child: Text(
+      label,
+      style: style,
+      softWrap: false,
+      textAlign: numeric ? TextAlign.end : TextAlign.start,
     ),
   );
 }
+
+List<String> _entryCells(WorkEntry entry) => [
+  entry.taskName,
+  entry.quantity.toString(),
+  formatVnd(entry.amount),
+];
 
 const _headStyle = TextStyle(
   fontSize: 11,

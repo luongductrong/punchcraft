@@ -12,7 +12,13 @@ class PunchcraftApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Punchcraft',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorSchemeSeed: const Color(0xFF28664A)),
+    theme: ThemeData(
+      colorSchemeSeed: const Color(0xFF28664A),
+      dialogTheme: const DialogThemeData(
+        insetPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+        constraints: BoxConstraints(minWidth: 336, maxWidth: 640),
+      ),
+    ),
     locale: const Locale('vi', 'VN'),
     supportedLocales: const [Locale('vi', 'VN')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -117,23 +123,32 @@ class _AppHomeState extends State<_AppHome> {
         };
       },
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: _selectedIndex,
-      onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.calendar_month_outlined),
-          label: 'Sổ công',
+    bottomNavigationBar: SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: NavigationBar(
+          height: 64,
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) =>
+              setState(() => _selectedIndex = index),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              label: 'Sổ công',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.list_alt_outlined),
+              label: 'Công việc',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.summarize_outlined),
+              label: 'Tổng kết',
+            ),
+          ],
         ),
-        NavigationDestination(
-          icon: Icon(Icons.list_alt_outlined),
-          label: 'Công việc',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.summarize_outlined),
-          label: 'Tổng kết',
-        ),
-      ],
+      ),
     ),
   );
 }

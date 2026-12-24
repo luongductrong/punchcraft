@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/exact_value.dart';
-import '../../tasks/domain/task_conversion.dart';
 import '../../tasks/domain/task_definition.dart';
 import '../data/work_log_repository.dart';
 import '../domain/work_day.dart';
+import 'backdated_rates_dialog.dart';
 import 'work_log_load_error.dart';
 
 class WorkDayScreen extends StatefulWidget {
@@ -59,17 +59,44 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
   Future<void> _edit([WorkEntry? entry]) async {
     final day = _day;
     if (day == null) return;
-    final saved = await showDialog<bool>(
+    final confirmRates =
+        !day.hasSnapshot &&
+        DateUtils.dateOnly(day.date)
+            .isBefore(DateUtils.dateOnly(DateTime.now()));
+    final editor = DialogRoute<_EntryDraft>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _EntryEditor(
         repository: widget.repository,
         day: day,
         tasks: _tasks,
+        confirmRates: confirmRates,
         entry: entry,
       ),
     );
-    if (saved == true && mounted) _load();
+    final draft = await Navigator.of(context, rootNavigator: true).push(editor);
+    if (draft == null || !mounted) return;
+    if (confirmRates) {
+      await editor.completed;
+      if (!mounted) return;
+      final saved = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => BackdatedRatesDialog(
+          taskId: draft.taskId,
+          tasks: day.tasks,
+          onConfirm: (rules) => widget.repository.saveEntry(
+            day,
+            taskId: draft.taskId,
+            quantity: draft.quantity,
+            overrideRules: rules,
+          ),
+          errorMessage: _workLogErrorMessage,
+        ),
+      );
+      if (saved != true || !mounted) return;
+    }
+    await _load();
   }
 
   Future<void> _delete(WorkEntry entry) async {
@@ -218,17 +245,21 @@ class _EntryEditor extends StatefulWidget {
     required this.repository,
     required this.day,
     required this.tasks,
+    required this.confirmRates,
     this.entry,
   });
 
   final WorkLogRepository repository;
   final WorkDay day;
   final List<TaskDefinition> tasks;
+  final bool confirmRates;
   final WorkEntry? entry;
 
   @override
   State<_EntryEditor> createState() => _EntryEditorState();
 }
+
+typedef _EntryDraft = ({int taskId, ExactValue quantity});
 
 class _EntryEditorState extends State<_EntryEditor> {
   late final TextEditingController _quantityController;
@@ -292,13 +323,10 @@ class _EntryEditorState extends State<_EntryEditor> {
       return;
     }
 
-    TaskDefinition? overrideRule;
-    final backdated = DateUtils.dateOnly(widget.day.date)
-        .isBefore(DateUtils.dateOnly(DateTime.now()));
-    if (backdated && !widget.day.hasSnapshot) {
-      overrideRule = await _askRule(task);
-      if (!mounted) return;
-      if (overrideRule == null) return;
+    final draft = (taskId: task.id, quantity: quantity);
+    if (widget.confirmRates) {
+      Navigator.pop(context, draft);
+      return;
     }
 
     setState(() {
@@ -311,9 +339,8 @@ class _EntryEditorState extends State<_EntryEditor> {
         entryId: widget.entry?.id,
         taskId: task.id,
         quantity: quantity,
-        overrideRule: overrideRule,
       );
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) Navigator.pop(context, draft);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -321,15 +348,6 @@ class _EntryEditorState extends State<_EntryEditor> {
         _error = _workLogErrorMessage(error);
       });
     }
-  }
-
-  Future<TaskDefinition?> _askRule(TaskDefinition task) async {
-    return showDialog<TaskDefinition>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) =>
-          _BackdatedRuleDialog(task: task, targets: widget.day.tasks),
-    );
   }
 
   @override
@@ -341,7 +359,7 @@ class _EntryEditorState extends State<_EntryEditor> {
         title: Text(widget.entry == null ? 'Thêm dòng công' : 'Sửa dòng công'),
         scrollable: true,
         content: SizedBox(
-          width: 420,
+          width: 560,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,9 +411,12 @@ class _EntryEditorState extends State<_EntryEditor> {
                       .withValues(alpha: .55),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  runSpacing: 4,
                   children: [
-                    const Expanded(child: Text('Tạm tính')),
+                    const Text('Tạm tính'),
                     Text(
                       estimate == null ? '—' : formatVnd(estimate),
                       style: const TextStyle(fontWeight: FontWeight.bold),
@@ -420,129 +441,16 @@ class _EntryEditorState extends State<_EntryEditor> {
           ),
           FilledButton(
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Đang lưu…' : 'Lưu'),
+            child: Text(
+              _saving
+                  ? 'Đang lưu…'
+                  : (widget.confirmRates ? 'Tiếp tục' : 'Lưu'),
+            ),
           ),
         ],
       ),
     );
   }
-}
-
-class _BackdatedRuleDialog extends StatefulWidget {
-  const _BackdatedRuleDialog({required this.task, required this.targets});
-  final TaskDefinition task;
-  final List<TaskDefinition> targets;
-
-  @override
-  State<_BackdatedRuleDialog> createState() => _BackdatedRuleDialogState();
-}
-
-class _BackdatedRuleDialogState extends State<_BackdatedRuleDialog> {
-  late final TextEditingController _rateController;
-  late int? _targetId;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _rateController = TextEditingController(
-      text: widget.task.rate?.toString() ?? '',
-    );
-    _targetId =
-        widget.targets.any((target) => target.id == widget.task.targetId)
-        ? widget.task.targetId
-        : TaskDefinition.vndId;
-  }
-
-  @override
-  void dispose() {
-    _rateController.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    try {
-      final rate = ExactValue.parse(_rateController.text.trim());
-      if (!rate.isPositive) throw const FormatException();
-      final targetId = _targetId;
-      if (targetId == null ||
-          !widget.targets.any((target) => target.id == targetId)) {
-        throw const FormatException();
-      }
-      final rule = widget.task.copyWithRule(rate, targetId);
-      TaskConversion([
-        for (final task in widget.targets) task.id == rule.id ? rule : task,
-      ]).validate();
-      Navigator.pop(context, rule);
-    } on TaskValidationException catch (error) {
-      setState(() => _error = error.message);
-    } on FormatException {
-      setState(
-        () => _error = 'Nhập số lượng quy đổi dương và chọn công việc đích.',
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Xác nhận đơn giá'),
-    scrollable: true,
-    content: SizedBox(
-      width: 400,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.task.name),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _rateController,
-            keyboardType: TextInputType.text,
-            decoration: const InputDecoration(
-              labelText: 'Số lượng quy đổi',
-              hintText: 'Ví dụ: 500000 hoặc 1/8',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<int>(
-            initialValue: widget.targets.any((target) => target.id == _targetId)
-                ? _targetId
-                : TaskDefinition.vndId,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Quy đổi thành',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final target in widget.targets.where(
-                (target) => target.id != widget.task.id,
-              ))
-                DropdownMenuItem(
-                  value: target.id,
-                  child: Text(target.isCurrency ? 'VND' : target.name),
-                ),
-            ],
-            onChanged: (value) => setState(() => _targetId = value),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Hủy'),
-      ),
-      FilledButton(onPressed: _submit, child: const Text('Xác nhận')),
-    ],
-  );
 }
 
 String _workLogErrorMessage(Object error) => switch (error) {

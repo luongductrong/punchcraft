@@ -247,8 +247,6 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        constraints: const BoxConstraints(maxWidth: 640),
         title: Text(
           widget.task == null ? 'Thêm công việc' : 'Chỉnh sửa công việc',
         ),

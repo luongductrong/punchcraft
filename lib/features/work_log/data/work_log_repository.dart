@@ -82,7 +82,7 @@ final class WorkLogRepository {
     int? entryId,
     required int taskId,
     required ExactValue quantity,
-    TaskDefinition? overrideRule,
+    List<TaskDefinition> overrideRules = const [],
   }) async {
     if (!quantity.isPositive || !quantity.isFiniteDecimal) {
       throw const WorkLogException('Số lượng phải là số thập phân dương.');
@@ -104,20 +104,13 @@ final class WorkLogRepository {
             ? _decodeSnapshot(rows.single['tasks_snapshot'] as String)
             : {for (final task in day.tasks) task.id: task};
 
-        if (overrideRule != null) {
-          final task = tasks[taskId];
-          final rate = overrideRule.rate;
-          final targetId = overrideRule.targetId;
-          if (hasSnapshot ||
-              overrideRule.id != taskId ||
-              task == null ||
-              rate == null ||
-              targetId == null) {
+        if (overrideRules.isNotEmpty) {
+          if (hasSnapshot) {
             throw const WorkLogException(
               'Không áp dụng được quy đổi cho ngày này. Hãy mở lại ngày để thử lại.',
             );
           }
-          tasks[taskId] = task.copyWithRule(rate, targetId);
+          _applyConfirmedRules(tasks, taskId, overrideRules);
         }
 
         final needsExtension = !tasks.containsKey(taskId);
@@ -190,6 +183,34 @@ final class WorkLogRepository {
     } on DatabaseException {
       throw const WorkLogException('Không xoá được dòng công. Hãy thử lại.');
     }
+  }
+
+  void _applyConfirmedRules(
+    Map<int, TaskDefinition> tasks,
+    int taskId,
+    List<TaskDefinition> rules,
+  ) {
+    const invalidChain = WorkLogException(
+      'Chuỗi quy đổi phải đi từ công việc đã chọn đến VND.',
+    );
+    var expectedId = taskId;
+    final visited = <int>{};
+    for (final rule in rules) {
+      final task = tasks[expectedId];
+      final rate = rule.rate;
+      final targetId = rule.targetId;
+      if (rule.id != expectedId ||
+          task == null ||
+          task.isCurrency ||
+          !visited.add(expectedId) ||
+          rate == null ||
+          targetId == null) {
+        throw invalidChain;
+      }
+      tasks[expectedId] = task.copyWithRule(rate, targetId);
+      expectedId = targetId;
+    }
+    if (expectedId != TaskDefinition.vndId) throw invalidChain;
   }
 
   WorkDay _readDay(
