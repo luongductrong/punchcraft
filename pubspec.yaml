@@ -56,8 +56,9 @@ flutter_native_splash:
   ios: false
   web: false
   android_12:
-    # Android uses the app's launcher icon when no splash image is set here.
     color: "#FFFFFF"
+    # The transparent padding keeps the logo inside the circular splash mask.
+    image: assets/splash/punchcraft_android_12.png
 
 flutter_launcher_icons:
   android: true
