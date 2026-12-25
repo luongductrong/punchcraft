@@ -1,3 +1,5 @@
+import 'exact_value.dart';
+
 String formatVnd(BigInt amount) {
   final digits = amount.abs().toString();
   final result = StringBuffer(amount.isNegative ? '-' : '');
@@ -9,3 +11,6 @@ String formatVnd(BigInt amount) {
   }
   return '${result.toString()} đ';
 }
+
+String formatQuantity(ExactValue quantity, String? unit) =>
+    unit == null || unit.isEmpty ? quantity.toString() : '$quantity $unit';

@@ -16,6 +16,7 @@ final class TaskRepository {
         TaskDefinition(
           id: row['id'] as int,
           name: row['name'] as String,
+          unit: row['unit'] as String?,
           rate: switch (row['rate']) {
             final String rate => ExactValue.parse(rate),
             _ => null,
@@ -29,14 +30,18 @@ final class TaskRepository {
     int? id,
     String name,
     ExactValue rate,
-    int targetId,
-  ) async {
+    int targetId, {
+    String? unit,
+  }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
       throw const TaskValidationException('Hãy nhập tên công việc.');
     }
     if (id == TaskDefinition.vndId) {
       throw const TaskValidationException('VND là đích quy đổi mặc định.');
+    }
+    if (validateTaskUnit(unit) case final message?) {
+      throw TaskValidationException(message);
     }
 
     try {
@@ -54,6 +59,7 @@ final class TaskRepository {
         final task = TaskDefinition(
           id: id ?? 0,
           name: trimmedName,
+          unit: unit == '' ? null : unit,
           rate: rate,
           targetId: targetId,
         );
@@ -65,6 +71,7 @@ final class TaskRepository {
 
         final fields = {
           'name': task.name,
+          'unit': task.unit,
           'rate': rate.toString(),
           'target_id': targetId,
         };

@@ -17,8 +17,9 @@ class TasksScreen extends StatefulWidget {
     int? id,
     String name,
     ExactValue rate,
-    int targetId,
-  )
+    int targetId, {
+    String? unit,
+  })
   onSave;
   final Future<void> Function(int id) onDelete;
 
@@ -36,8 +37,8 @@ class _TasksScreenState extends State<TasksScreen> {
       builder: (context) => _TaskEditorDialog(
         tasks: widget.tasks,
         task: task,
-        onSave: (name, rate, target) =>
-            widget.onSave(task?.id, name, rate, target),
+        onSave: (name, rate, target, unit) =>
+            widget.onSave(task?.id, name, rate, target, unit: unit),
       ),
     );
   }
@@ -181,7 +182,12 @@ class _TaskEditorDialog extends StatefulWidget {
 
   final List<TaskDefinition> tasks;
   final TaskDefinition? task;
-  final Future<void> Function(String name, ExactValue rate, int targetId)
+  final Future<void> Function(
+    String name,
+    ExactValue rate,
+    int targetId,
+    String unit,
+  )
   onSave;
 
   @override
@@ -191,6 +197,7 @@ class _TaskEditorDialog extends StatefulWidget {
 class _TaskEditorDialogState extends State<_TaskEditorDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _unitController;
   late final TextEditingController _rateController;
   late int? _targetId;
   bool _saving = false;
@@ -200,6 +207,7 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.task?.name ?? '');
+    _unitController = TextEditingController(text: widget.task?.unit ?? '');
     _rateController = TextEditingController(
       text: widget.task?.rate?.toString() ?? '',
     );
@@ -209,6 +217,7 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
   @override
   void dispose() {
     _nameController.dispose();
+    _unitController.dispose();
     _rateController.dispose();
     super.dispose();
   }
@@ -224,7 +233,12 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
       _error = null;
     });
     try {
-      await widget.onSave(_nameController.text.trim(), rate, targetId);
+      await widget.onSave(
+        _nameController.text.trim(),
+        rate,
+        targetId,
+        _unitController.text,
+      );
       if (mounted) Navigator.pop(context);
     } catch (error) {
       if (!mounted) return;
@@ -270,6 +284,19 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
                     validator: (value) => value == null || value.trim().isEmpty
                         ? 'Vui lòng nhập tên công việc.'
                         : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _unitController,
+                    enabled: !_saving,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    decoration: const InputDecoration(
+                      labelText: 'Đơn vị',
+                      hintText: 'Ví dụ: ngày, giờ',
+                      helperText: 'Có thể để trống.',
+                      errorMaxLines: 8,
+                    ),
+                    validator: validateTaskUnit,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(

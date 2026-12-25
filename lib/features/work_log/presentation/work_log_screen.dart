@@ -37,6 +37,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollTarget = _anchor;
     _load();
   }
 
@@ -620,7 +621,7 @@ class _WorkCell extends StatelessWidget {
 
 List<String> _entryCells(WorkEntry entry) => [
   entry.taskName,
-  entry.quantity.toString(),
+  formatQuantity(entry.quantity, entry.unit),
   formatVnd(entry.amount),
 ];
 

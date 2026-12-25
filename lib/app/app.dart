@@ -88,16 +88,31 @@ class _AppBootstrapState extends State<_AppBootstrap> {
 }
 
 class _AppHome extends StatefulWidget {
-  const _AppHome({required this.model});
+  const _AppHome({required this.model, this.selectedIndex = 0});
 
   final AppViewModel model;
+  final int selectedIndex;
 
   @override
   State<_AppHome> createState() => _AppHomeState();
 }
 
 class _AppHomeState extends State<_AppHome> {
-  int _selectedIndex = 0;
+  int _tabReturnCount = 0;
+  bool _tabOpen = false;
+
+  Future<void> _selectTab(int index) async {
+    if (index == widget.selectedIndex || _tabOpen) return;
+    _tabOpen = true;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _AppHome(model: widget.model, selectedIndex: index),
+      ),
+    );
+    if (!mounted) return;
+    _tabOpen = false;
+    setState(() => _tabReturnCount++);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -105,8 +120,9 @@ class _AppHomeState extends State<_AppHome> {
       listenable: widget.model,
       builder: (context, child) {
         final model = widget.model;
-        return switch (_selectedIndex) {
+        return switch (widget.selectedIndex) {
           0 => WorkLogScreen(
+            key: ValueKey(_tabReturnCount),
             repository: model.workLog,
             payrollStartDay: model.payrollStartDay,
           ),
@@ -117,38 +133,30 @@ class _AppHomeState extends State<_AppHome> {
           ),
           _ => PayrollScreen(
             startDay: model.payrollStartDay,
+            refreshVersion: _tabReturnCount,
             onStartDayChanged: model.setPayrollStartDay,
             loadTotals: model.payroll.loadTotals,
           ),
         };
       },
     ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: NavigationBar(
-          height: 64,
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.calendar_month_outlined),
-              label: 'Sổ công',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.list_alt_outlined),
-              label: 'Công việc',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.summarize_outlined),
-              label: 'Tổng kết',
-            ),
-          ],
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: widget.selectedIndex,
+      onDestinationSelected: _selectTab,
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.calendar_month_outlined),
+          label: 'Sổ công',
         ),
-      ),
+        NavigationDestination(
+          icon: Icon(Icons.list_alt_outlined),
+          label: 'Công việc',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.summarize_outlined),
+          label: 'Tổng kết',
+        ),
+      ],
     ),
   );
 }

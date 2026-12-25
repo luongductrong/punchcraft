@@ -14,6 +14,7 @@ Future<Database> openAppDatabase() async {
         CREATE TABLE tasks (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           name TEXT NOT NULL UNIQUE,
+          unit TEXT,
           rate TEXT,
           target_id INTEGER REFERENCES tasks(id) ON DELETE RESTRICT,
           CHECK (

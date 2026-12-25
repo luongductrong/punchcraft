@@ -27,6 +27,7 @@ final class WorkEntry {
     required this.taskName,
     required this.quantity,
     required this.amount,
+    this.unit,
   });
 
   final int id;
@@ -34,6 +35,7 @@ final class WorkEntry {
   final String taskName;
   final ExactValue quantity;
   final BigInt amount;
+  final String? unit;
 }
 
 BigInt calculateWorkAmount(

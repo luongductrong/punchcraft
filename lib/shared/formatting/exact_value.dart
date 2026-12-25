@@ -58,6 +58,11 @@ final class ExactValue {
     denominator * other.denominator,
   );
 
+  ExactValue operator +(ExactValue other) => ExactValue._reduced(
+    numerator * other.denominator + other.numerator * denominator,
+    denominator * other.denominator,
+  );
+
   BigInt round() {
     final rounded =
         (numerator.abs() * BigInt.two + denominator) ~/

@@ -176,7 +176,9 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
                       return Card(
                         child: ListTile(
                           title: Text(entry.taskName),
-                          subtitle: Text('${entry.quantity}'),
+                          subtitle: Text(
+                            formatQuantity(entry.quantity, entry.unit),
+                          ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -204,34 +206,37 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
                   ),
           ),
           if (day != null)
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
-              ),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Tổng ngày',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+            SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                ),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Tổng ngày',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                  Text(
-                    formatVnd(day.total),
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(width: 14),
-                  FilledButton.icon(
-                    onPressed:
-                        _loading || !_tasks.any((task) => !task.isCurrency)
-                        ? null
-                        : () => _edit(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Thêm'),
-                  ),
-                ],
+                    Text(
+                      formatVnd(day.total),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 14),
+                    FilledButton.icon(
+                      onPressed:
+                          _loading || !_tasks.any((task) => !task.isCurrency)
+                          ? null
+                          : () => _edit(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Thêm'),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -389,11 +394,17 @@ class _EntryEditorState extends State<_EntryEditor> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Số lượng',
                   hintText: 'Ví dụ: 215,5',
-                  border: OutlineInputBorder(),
-                  suffixText: 'đơn vị',
+                  border: const OutlineInputBorder(),
+                  suffix: switch (_selectedTask?.unit) {
+                    final String unit => ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 100),
+                      child: Text(unit, overflow: TextOverflow.ellipsis),
+                    ),
+                    _ => null,
+                  },
                 ),
               ),
               if (_selectedTask case final task?) ...[

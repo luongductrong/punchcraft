@@ -28,10 +28,15 @@ final class PayrollRepository {
     var total = BigInt.zero;
     for (final day in days) {
       for (final entry in day.entries) {
-        final previous = groups[entry.taskId]?.amount ?? BigInt.zero;
+        final previous = groups[entry.taskId];
         groups[entry.taskId] = PayrollGroup(
           name: entry.taskName,
-          amount: previous + entry.amount,
+          amount: (previous?.amount ?? BigInt.zero) + entry.amount,
+          quantity: previous == null
+              ? entry.quantity
+              : previous.quantity + entry.quantity,
+          // The latest entry supplies the display unit for the whole group.
+          unit: entry.unit,
         );
         total += entry.amount;
       }

@@ -4,6 +4,7 @@ final class TaskDefinition {
   const TaskDefinition({
     required this.id,
     required this.name,
+    this.unit,
     this.rate,
     this.targetId,
   });
@@ -12,14 +13,27 @@ final class TaskDefinition {
 
   final int id;
   final String name;
+  final String? unit;
   final ExactValue? rate;
   final int? targetId;
 
   bool get isCurrency => id == vndId;
 
-  TaskDefinition copyWithRule(ExactValue rate, int targetId) =>
-      TaskDefinition(id: id, name: name, rate: rate, targetId: targetId);
+  TaskDefinition copyWithRule(ExactValue rate, int targetId) => TaskDefinition(
+    id: id,
+    name: name,
+    unit: unit,
+    rate: rate,
+    targetId: targetId,
+  );
 }
+
+final _unitWhitespace = RegExp(r'\s', unicode: true);
+
+String? validateTaskUnit(String? unit) =>
+    unit != null && _unitWhitespace.hasMatch(unit)
+    ? 'Đơn vị chỉ được có một từ và không chứa khoảng trắng.'
+    : null;
 
 final class TaskValidationException implements Exception {
   const TaskValidationException(this.message);

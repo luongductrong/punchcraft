@@ -11,11 +11,13 @@ class PayrollScreen extends StatefulWidget {
     required this.startDay,
     required this.onStartDayChanged,
     required this.loadTotals,
+    this.refreshVersion = 0,
   });
 
   final int startDay;
   final Future<void> Function(int) onStartDayChanged;
   final Future<PayrollTotals> Function(PayrollPeriod) loadTotals;
+  final int refreshVersion;
 
   @override
   State<PayrollScreen> createState() => _PayrollScreenState();
@@ -41,6 +43,8 @@ class _PayrollScreenState extends State<PayrollScreen> {
     if (widget.startDay != _startDay && !_savingStartDay) {
       _startDay = widget.startDay;
       _period = PayrollPeriod.containing(DateTime.now(), _startDay);
+      _totals = widget.loadTotals(_period);
+    } else if (widget.refreshVersion != oldWidget.refreshVersion) {
       _totals = widget.loadTotals(_period);
     }
   }
@@ -221,27 +225,59 @@ class _PayrollScreenState extends State<PayrollScreen> {
                   Text('Theo công việc', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   if (totals.groups.isEmpty)
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(18),
-                        child: Text('Chưa có công trong kỳ này.'),
-                      ),
-                    )
-                  else
-                    ...totals.groups.map(
-                      (group) => Card(
-                        child: ListTile(
-                          title: Text(group.name),
-                          trailing: Text(
-                            formatVnd(group.amount),
-                            style: theme.textTheme.titleSmall,
-                          ),
-                        ),
-                      ),
-                    ),
+                    const Text('Chưa có công trong kỳ này.'),
+                  for (
+                    var index = 0;
+                    index < totals.groups.length;
+                    index++
+                  ) ...[
+                    if (index > 0) const Divider(height: 1, thickness: 0.5),
+                    _PayrollGroupRow(group: totals.groups[index]),
+                  ],
                 ],
               );
             },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PayrollGroupRow extends StatelessWidget {
+  const _PayrollGroupRow({required this.group});
+
+  final PayrollGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(group.name, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  formatQuantity(group.quantity, group.unit),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: Text(
+              formatVnd(group.amount),
+              textAlign: TextAlign.end,
+              style: theme.textTheme.titleSmall,
+            ),
           ),
         ],
       ),

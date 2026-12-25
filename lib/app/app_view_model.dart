@@ -57,10 +57,11 @@ final class AppViewModel extends ChangeNotifier {
     int? id,
     String name,
     ExactValue rate,
-    int targetId,
-  ) async {
+    int targetId, {
+    String? unit,
+  }) async {
     _tasks = List.unmodifiable(
-      await _taskRepository.save(id, name, rate, targetId),
+      await _taskRepository.save(id, name, rate, targetId, unit: unit),
     );
     if (!_disposed) notifyListeners();
   }

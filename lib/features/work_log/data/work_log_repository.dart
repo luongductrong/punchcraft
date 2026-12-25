@@ -237,10 +237,12 @@ final class WorkLogRepository {
     final taskId = row['task_id'] as int;
     final quantity = ExactValue.parse(row['quantity'] as String);
     final amount = conversion.convertToVnd(taskId, quantity).round();
+    final task = tasks[taskId]!;
     return WorkEntry(
       id: row['id'] as int,
       taskId: taskId,
-      taskName: tasks[taskId]!.name,
+      taskName: task.name,
+      unit: task.unit,
       quantity: quantity,
       amount: amount,
     );
@@ -258,6 +260,7 @@ final class WorkLogRepository {
       {
         'id': task.id,
         'name': task.name,
+        'unit': task.unit,
         'rate': task.rate?.toString(),
         'targetId': task.targetId,
       },
@@ -272,6 +275,7 @@ final class WorkLogRepository {
       tasks[id] = TaskDefinition(
         id: id,
         name: row['name'] as String,
+        unit: row['unit'] as String?,
         rate: rate == null ? null : ExactValue.parse(rate),
         targetId: row['targetId'] as int?,
       );
