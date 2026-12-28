@@ -105,9 +105,7 @@ class _TasksScreenState extends State<TasksScreen> {
               itemBuilder: (context, index) {
                 final task = tasks[index];
                 final rateLabel = switch (task.rate) {
-                  final rate? when task.targetId == TaskDefinition.vndId =>
-                    formatExactValue(rate),
-                  final rate? => rate.toString(),
+                  final rate? => formatExactValue(rate),
                   null => '—',
                 };
                 return Card(

@@ -410,10 +410,14 @@ class _EntryEditorState extends State<_EntryEditor> {
                   },
                 ),
               ),
-              if (_selectedTask case final task?) ...[
+              if (_selectedTask case TaskDefinition(
+                rate: final rate?,
+                :final targetId,
+              )) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Quy đổi: ${task.rate} ${widget.tasks.firstWhere((target) => target.id == task.targetId).name}',
+                  'Quy đổi: ${formatExactValue(rate)} '
+                  '${widget.tasks.firstWhere((target) => target.id == targetId).name}',
                 ),
               ],
               const SizedBox(height: 12),
