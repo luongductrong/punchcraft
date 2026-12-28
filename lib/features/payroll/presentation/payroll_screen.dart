@@ -11,13 +11,11 @@ class PayrollScreen extends StatefulWidget {
     required this.startDay,
     required this.onStartDayChanged,
     required this.loadTotals,
-    this.refreshVersion = 0,
   });
 
   final int startDay;
   final Future<void> Function(int) onStartDayChanged;
   final Future<PayrollTotals> Function(PayrollPeriod) loadTotals;
-  final int refreshVersion;
 
   @override
   State<PayrollScreen> createState() => _PayrollScreenState();
@@ -43,8 +41,6 @@ class _PayrollScreenState extends State<PayrollScreen> {
     if (widget.startDay != _startDay && !_savingStartDay) {
       _startDay = widget.startDay;
       _period = PayrollPeriod.containing(DateTime.now(), _startDay);
-      _totals = widget.loadTotals(_period);
-    } else if (widget.refreshVersion != oldWidget.refreshVersion) {
       _totals = widget.loadTotals(_period);
     }
   }

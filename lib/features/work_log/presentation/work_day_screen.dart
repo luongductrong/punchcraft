@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/exact_value.dart';
+import '../../../shared/formatting/grouped_number_input.dart';
 import '../../tasks/domain/task_definition.dart';
 import '../data/work_log_repository.dart';
 import '../domain/work_day.dart';
@@ -278,8 +279,9 @@ class _EntryEditorState extends State<_EntryEditor> {
     _taskId =
         widget.entry?.taskId ??
         widget.tasks.where((task) => !task.isCurrency).firstOrNull?.id;
+    final quantity = widget.entry?.quantity;
     _quantityController = TextEditingController(
-      text: widget.entry?.quantity.toString() ?? '1',
+      text: quantity == null ? '1' : formatExactValue(quantity),
     );
     _quantityController.addListener(() => setState(() {}));
   }
@@ -301,7 +303,7 @@ class _EntryEditorState extends State<_EntryEditor> {
     final task = _selectedTask;
     if (task == null) return null;
     try {
-      final quantity = ExactValue.parse(_quantityController.text.trim());
+      final quantity = parseGroupedNumber(_quantityController.text);
       if (!quantity.isPositive || !quantity.isFiniteDecimal) return null;
       return calculateWorkAmount(widget.tasks, task.id, quantity);
     } catch (_) {
@@ -317,7 +319,7 @@ class _EntryEditorState extends State<_EntryEditor> {
     }
     ExactValue quantity;
     try {
-      quantity = ExactValue.parse(_quantityController.text.trim());
+      quantity = parseGroupedNumber(_quantityController.text);
       if (!quantity.isPositive || !quantity.isFiniteDecimal) {
         throw const FormatException();
       }
@@ -394,6 +396,7 @@ class _EntryEditorState extends State<_EntryEditor> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                inputFormatters: const [GroupedNumberInputFormatter()],
                 decoration: InputDecoration(
                   labelText: 'Số lượng',
                   hintText: 'Ví dụ: 215,5',

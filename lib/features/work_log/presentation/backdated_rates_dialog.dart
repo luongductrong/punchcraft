@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../shared/formatting/exact_value.dart';
+import '../../../shared/formatting/display_format.dart';
+import '../../../shared/formatting/grouped_number_input.dart';
 import '../../tasks/domain/task_conversion.dart';
 import '../../tasks/domain/task_definition.dart';
 
@@ -30,8 +31,10 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
   bool _saving = false;
   String? _error;
 
-  String _rateFor(TaskDefinition task) =>
-      _rateInputs[task.id] ?? task.rate?.toString() ?? '';
+  String _rateFor(TaskDefinition task) {
+    final rate = task.rate;
+    return _rateInputs[task.id] ?? (rate == null ? '' : formatExactValue(rate));
+  }
 
   int _targetFor(TaskDefinition task) => _targetIds[task.id] ?? task.targetId!;
 
@@ -57,7 +60,10 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
     try {
       final confirmed = [
         for (final task in chain)
-          task.copyWithRule(ExactValue.parse(_rateFor(task)), _targetFor(task)),
+          task.copyWithRule(
+            parseGroupedNumber(_rateFor(task)),
+            _targetFor(task),
+          ),
       ];
       final updated = {..._tasks, for (final task in confirmed) task.id: task};
       TaskConversion(updated.values).validate();
@@ -74,7 +80,7 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
 
   String? _validateRate(String? value) {
     try {
-      if (ExactValue.parse(value ?? '').isPositive) return null;
+      if (parseGroupedNumber(value ?? '').isPositive) return null;
     } on FormatException {
       return 'Hãy nhập số hoặc phân số hợp lệ.';
     }
@@ -114,11 +120,14 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
                           initialValue: _rateFor(task),
                           enabled: !_saving,
                           keyboardType: TextInputType.text,
+                          inputFormatters: const [
+                            GroupedNumberInputFormatter(allowFraction: true),
+                          ],
                           onChanged: (value) => _rateInputs[task.id] = value,
                           validator: _validateRate,
                           decoration: const InputDecoration(
                             labelText: 'Số lượng quy đổi',
-                            hintText: 'Ví dụ: 500000 hoặc 1/8',
+                            hintText: 'Ví dụ: 500.000 hoặc 1/8',
                             border: OutlineInputBorder(),
                             errorMaxLines: 8,
                           ),

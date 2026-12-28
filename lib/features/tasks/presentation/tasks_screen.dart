@@ -1,7 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/exact_value.dart';
+import '../../../shared/formatting/grouped_number_input.dart';
 import '../domain/task_definition.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -103,6 +104,12 @@ class _TasksScreenState extends State<TasksScreen> {
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final task = tasks[index];
+                final rateLabel = switch (task.rate) {
+                  final rate? when task.targetId == TaskDefinition.vndId =>
+                    formatExactValue(rate),
+                  final rate? => rate.toString(),
+                  null => '—',
+                };
                 return Card(
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(
@@ -111,7 +118,7 @@ class _TasksScreenState extends State<TasksScreen> {
                     ),
                     title: Text(task.name),
                     subtitle: Text(
-                      '${task.rate ?? '—'} → ${_targetName(task.targetId)}',
+                      '$rateLabel → ${_targetName(task.targetId)}',
                     ),
                     trailing: PopupMenuButton<String>(
                       tooltip: 'Tùy chọn công việc',
@@ -208,8 +215,9 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
     super.initState();
     _nameController = TextEditingController(text: widget.task?.name ?? '');
     _unitController = TextEditingController(text: widget.task?.unit ?? '');
+    final rate = widget.task?.rate;
     _rateController = TextEditingController(
-      text: widget.task?.rate?.toString() ?? '',
+      text: rate == null ? '' : formatExactValue(rate),
     );
     _targetId = widget.task?.targetId ?? TaskDefinition.vndId;
   }
@@ -227,7 +235,7 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
     if (_saving || targetId == null || !_formKey.currentState!.validate()) {
       return;
     }
-    final rate = ExactValue.parse(_rateController.text);
+    final rate = parseGroupedNumber(_rateController.text);
     setState(() {
       _saving = true;
       _error = null;
@@ -303,14 +311,12 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
                     controller: _rateController,
                     enabled: !_saving,
                     keyboardType: TextInputType.text,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'[0-9.,/\-+ ]'),
-                      ),
+                    inputFormatters: const [
+                      GroupedNumberInputFormatter(allowFraction: true),
                     ],
                     decoration: const InputDecoration(
                       labelText: 'Số lượng quy đổi',
-                      hintText: 'Ví dụ: 500000 hoặc 1/8',
+                      hintText: 'Ví dụ: 500.000 hoặc 1/8',
                       errorMaxLines: 8,
                     ),
                     validator: (value) {
@@ -319,7 +325,7 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
                         return 'Vui lòng nhập số lượng quy đổi.';
                       }
                       try {
-                        if (!ExactValue.parse(text).isPositive) {
+                        if (!parseGroupedNumber(text).isPositive) {
                           return 'Số lượng quy đổi phải lớn hơn 0.';
                         }
                       } on FormatException {
