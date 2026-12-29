@@ -11,11 +11,13 @@ class PayrollScreen extends StatefulWidget {
     required this.startDay,
     required this.onStartDayChanged,
     required this.loadTotals,
+    this.backupNotice,
   });
 
   final int startDay;
   final Future<void> Function(int) onStartDayChanged;
   final Future<PayrollTotals> Function(PayrollPeriod) loadTotals;
+  final Widget? backupNotice;
 
   @override
   State<PayrollScreen> createState() => _PayrollScreenState();
@@ -234,6 +236,10 @@ class _PayrollScreenState extends State<PayrollScreen> {
               );
             },
           ),
+          if (widget.backupNotice case final notice?) ...[
+            const SizedBox(height: 20),
+            notice,
+          ],
         ],
       ),
     );

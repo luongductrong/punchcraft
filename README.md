@@ -1,6 +1,6 @@
 # Punchcraft
 
-Punchcraft is an offline-first Flutter app for recording work, calculating earnings, and reviewing payroll periods. It stores data locally on the device and does not require a backend.
+Punchcraft is an offline-first Flutter app for recording work, calculating earnings, and reviewing payroll periods. After linking a backup code, the app keeps the ledger in local SQLite and uploads changes when the app is open and can reach the backup server.
 
 ## Features
 
@@ -32,6 +32,20 @@ Punchcraft is an offline-first Flutter app for recording work, calculating earni
 flutter pub get
 flutter run
 ```
+
+## Backup with a local backend
+
+Run Punchcraft Backend on port `8080` and use a backup code issued by that server. Enter the code at first setup. The **Sao lưu** screen opens from the notice at the bottom of **Tổng kết**.
+
+- Android emulator in debug mode uses `http://10.0.2.2:8080` by default. [Android emulator networking](https://developer.android.com/studio/run/emulator-networking-address)
+- With one Android phone attached over USB, use a debug build and forward port `8080` to the computer.
+
+```powershell
+adb reverse tcp:8080 tcp:8080
+flutter run --dart-define=PUNCHCRAFT_BACKUP_URL=http://127.0.0.1:8080
+```
+
+For a deployed API, set `PUNCHCRAFT_BACKUP_URL` to the HTTPS base URL when running or building the app. The app appends the `/v1/backup` route.
 
 ## Launcher icon and splash screen
 

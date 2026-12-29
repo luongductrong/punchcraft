@@ -1,13 +1,16 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../../shared/formatting/exact_value.dart';
+import '../../backup/data/backup_store.dart';
 import '../domain/task_conversion.dart';
 import '../domain/task_definition.dart';
 
 final class TaskRepository {
-  TaskRepository(this._database);
+  TaskRepository(this._database, this._backup, this._onLocalChange);
 
   final Database _database;
+  final BackupStore _backup;
+  final void Function() _onLocalChange;
 
   Future<List<TaskDefinition>> load({DatabaseExecutor? executor}) async {
     final rows = await (executor ?? _database).query('tasks', orderBy: 'id');
@@ -45,7 +48,7 @@ final class TaskRepository {
     }
 
     try {
-      return await _database.transaction((transaction) async {
+      final updated = await _database.transaction((transaction) async {
         final tasks = await load(executor: transaction);
         if (tasks.any((task) => task.id != id && task.name == trimmedName)) {
           throw const TaskValidationException('Tên công việc đã được sử dụng.');
@@ -85,8 +88,11 @@ final class TaskRepository {
             whereArgs: [id],
           );
         }
+        await _backup.markChanged(transaction, BackupStore.configKey);
         return load(executor: transaction);
       });
+      _onLocalChange();
+      return updated;
     } on DatabaseException {
       throw const TaskValidationException(
         'Không lưu được công việc. Hãy thử lại.',
@@ -100,7 +106,9 @@ final class TaskRepository {
     }
 
     try {
-      return await _database.transaction((transaction) async {
+      final (updated, changed) = await _database.transaction((
+        transaction,
+      ) async {
         final tasks = await load(executor: transaction);
         for (final task in tasks) {
           if (task.targetId == id) {
@@ -109,9 +117,18 @@ final class TaskRepository {
             );
           }
         }
-        await transaction.delete('tasks', where: 'id = ?', whereArgs: [id]);
-        return load(executor: transaction);
+        final deleted = await transaction.delete(
+          'tasks',
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        if (deleted > 0) {
+          await _backup.markChanged(transaction, BackupStore.configKey);
+        }
+        return (await load(executor: transaction), deleted > 0);
       });
+      if (changed) _onLocalChange();
+      return updated;
     } on DatabaseException {
       throw const TaskValidationException(
         'Không xoá được công việc. Hãy thử lại.',

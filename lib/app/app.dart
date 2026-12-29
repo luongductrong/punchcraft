@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../features/backup/presentation/backup_screen.dart';
+import '../features/backup/presentation/backup_setup_screen.dart';
+import '../features/backup/presentation/backup_summary.dart';
 import '../features/payroll/presentation/payroll_screen.dart';
 import '../features/tasks/presentation/tasks_screen.dart';
 import '../features/work_log/presentation/work_log_screen.dart';
@@ -67,7 +70,14 @@ class _AppBootstrapState extends State<_AppBootstrap> {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
       final model = snapshot.data;
-      if (model != null) return _AppHome(model: model);
+      if (model != null) {
+        return ListenableBuilder(
+          listenable: model,
+          builder: (context, child) => model.backup.isLinked
+              ? _AppHome(model: model)
+              : BackupSetupScreen(onConnect: model.connectBackup),
+        );
+      }
 
       return Scaffold(
         body: Center(
@@ -98,6 +108,49 @@ class _AppHome extends StatefulWidget {
 
 class _AppHomeState extends State<_AppHome> {
   int _selectedIndex = 0;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    final backup = widget.model.backup;
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) =>
+          backup.setForeground(state == AppLifecycleState.resumed),
+    );
+    final state = WidgetsBinding.instance.lifecycleState;
+    backup.setForeground(state == null || state == AppLifecycleState.resumed);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    widget.model.backup.setForeground(false);
+    super.dispose();
+  }
+
+  void _openBackup() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BackupScreen(
+          status: widget.model.backup,
+          onBackup: widget.model.backup.backupNow,
+          onReconnect: _reconnectBackup,
+        ),
+      ),
+    );
+  }
+
+  void _reconnectBackup() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => BackupSetupScreen(
+          onConnect: widget.model.connectBackup,
+          onConnected: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -119,6 +172,10 @@ class _AppHomeState extends State<_AppHome> {
             startDay: model.payrollStartDay,
             onStartDayChanged: model.setPayrollStartDay,
             loadTotals: model.payroll.loadTotals,
+            backupNotice: BackupSummary(
+              status: model.backup,
+              onOpen: _openBackup,
+            ),
           ),
         };
         return ClipRect(

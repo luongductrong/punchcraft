@@ -45,7 +45,8 @@ Future<Database> openAppDatabase() async {
         CREATE TABLE settings (
           id INTEGER PRIMARY KEY CHECK (id = 1),
           payroll_start_day INTEGER NOT NULL
-            CHECK (payroll_start_day BETWEEN 1 AND 31)
+            CHECK (payroll_start_day BETWEEN 1 AND 31),
+          backup_code TEXT
         )
       ''');
       batch.insert('settings', {'id': 1, 'payroll_start_day': 1});

@@ -3,16 +3,24 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../shared/formatting/exact_value.dart';
+import '../../backup/data/backup_store.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/task_conversion.dart';
 import '../../tasks/domain/task_definition.dart';
 import '../domain/work_day.dart';
 
 final class WorkLogRepository {
-  WorkLogRepository(this._database, this._taskRepository);
+  WorkLogRepository(
+    this._database,
+    this._taskRepository,
+    this._backup,
+    this._onLocalChange,
+  );
 
   final Database _database;
   final TaskRepository _taskRepository;
+  final BackupStore _backup;
+  final void Function() _onLocalChange;
 
   Future<List<WorkDay>> loadDays(DateTime start, DateTime endExclusive) async {
     try {
@@ -167,7 +175,9 @@ final class WorkLogRepository {
             throw const WorkLogException('Dòng công này không còn tồn tại.');
           }
         }
+        await _backup.markChanged(transaction, date);
       });
+      _onLocalChange();
     } on DatabaseException {
       throw const WorkLogException('Không lưu được dòng công. Hãy thử lại.');
     }
@@ -175,11 +185,17 @@ final class WorkLogRepository {
 
   Future<void> deleteEntry(DateTime date, int entryId) async {
     try {
-      await _database.delete(
-        'work_entries',
-        where: 'id = ? AND work_date = ?',
-        whereArgs: [entryId, _dateKey(date)],
-      );
+      final dateKey = _dateKey(date);
+      final changed = await _database.transaction((transaction) async {
+        final deleted = await transaction.delete(
+          'work_entries',
+          where: 'id = ? AND work_date = ?',
+          whereArgs: [entryId, dateKey],
+        );
+        if (deleted > 0) await _backup.markChanged(transaction, dateKey);
+        return deleted > 0;
+      });
+      if (changed) _onLocalChange();
     } on DatabaseException {
       throw const WorkLogException('Không xoá được dòng công. Hãy thử lại.');
     }

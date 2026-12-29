@@ -1,14 +1,22 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../backup/data/backup_store.dart';
 import '../../work_log/data/work_log_repository.dart';
 import '../domain/payroll_period.dart';
 import '../domain/payroll_totals.dart';
 
 final class PayrollRepository {
-  PayrollRepository(this._database, this._workLog);
+  PayrollRepository(
+    this._database,
+    this._workLog,
+    this._backup,
+    this._onLocalChange,
+  );
 
   final Database _database;
   final WorkLogRepository _workLog;
+  final BackupStore _backup;
+  final void Function() _onLocalChange;
 
   Future<int> loadStartDay() async {
     final rows = await _database.query('settings', where: 'id = 1');
@@ -17,9 +25,19 @@ final class PayrollRepository {
 
   Future<void> saveStartDay(int day) async {
     RangeError.checkValueInInterval(day, 1, 31);
-    await _database.update('settings', {
-      'payroll_start_day': day,
-    }, where: 'id = 1');
+    final changed = await _database.transaction((transaction) async {
+      final updated = await transaction.update(
+        'settings',
+        {'payroll_start_day': day},
+        where: 'id = 1 AND payroll_start_day <> ?',
+        whereArgs: [day],
+      );
+      if (updated > 0) {
+        await _backup.markChanged(transaction, BackupStore.configKey);
+      }
+      return updated > 0;
+    });
+    if (changed) _onLocalChange();
   }
 
   Future<PayrollTotals> loadTotals(PayrollPeriod period) async {
