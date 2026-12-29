@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/exact_value.dart';
 import '../../../shared/formatting/grouped_number_input.dart';
@@ -48,7 +49,8 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
         _tasks = tasks;
         _loading = false;
       });
-    } catch (error) {
+    } catch (error, stackTrace) {
+      logError('workLog.loadDay', error: error, stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
         _error = error;
@@ -123,7 +125,8 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
     try {
       await widget.repository.deleteEntry(widget.date, entry.id);
       if (mounted) _load();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      logError('workLog.deleteEntry', error: error, stackTrace: stackTrace);
       if (mounted) {
         setState(() => _loading = false);
         ScaffoldMessenger.of(context)
@@ -348,7 +351,8 @@ class _EntryEditorState extends State<_EntryEditor> {
         quantity: quantity,
       );
       if (mounted) Navigator.pop(context, draft);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      logError('workLog.saveEntry', error: error, stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
         _saving = false;

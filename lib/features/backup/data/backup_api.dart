@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../../core/logging/app_log.dart';
+
 class BackupApi {
   BackupApi(Uri baseUri, {HttpClient? client})
     : _baseUri = baseUri,
@@ -19,13 +21,15 @@ class BackupApi {
   final bool _ownsClient;
 
   Future<BackupRemote> getBackup(String code) async {
+    const operation = 'GET /v1/backup';
     final response = await _request(
+      operation: operation,
       method: 'GET',
       uri: _backupUri(),
       code: code,
     );
     if (response.statusCode != HttpStatus.ok) {
-      throw _httpError(response);
+      throw _httpError(operation, response);
     }
 
     try {
@@ -55,6 +59,7 @@ class BackupApi {
         days: days,
       );
     } on FormatException {
+      logError('$operation HTTP ${response.statusCode} code=INVALID_RESPONSE');
       throw _invalidResponse();
     }
   }
@@ -64,17 +69,28 @@ class BackupApi {
     String date,
     Map<String, Object?> payload,
   ) async {
-    return _put(code: code, uri: _backupUri('days', date), payload: payload);
+    return _put(
+      operation: 'PUT /v1/backup/days/{date}',
+      code: code,
+      uri: _backupUri('days', date),
+      payload: payload,
+    );
   }
 
   Future<BackupReceipt> putConfig(
     String code,
     Map<String, Object?> payload,
   ) async {
-    return _put(code: code, uri: _backupUri('config'), payload: payload);
+    return _put(
+      operation: 'PUT /v1/backup/config',
+      code: code,
+      uri: _backupUri('config'),
+      payload: payload,
+    );
   }
 
   Future<BackupReceipt> _put({
+    required String operation,
     required String code,
     required Uri uri,
     required Map<String, Object?> payload,
@@ -88,7 +104,12 @@ class BackupApi {
       }
       revision = rawRevision;
       body = utf8.encode(jsonEncode(payload));
-    } on Object {
+    } catch (error, stackTrace) {
+      logError(
+        '$operation code=INVALID_REQUEST',
+        error: error,
+        stackTrace: stackTrace,
+      );
       throw const BackupApiException(
         message: 'Dữ liệu sao lưu không hợp lệ.',
         code: 'INVALID_REQUEST',
@@ -96,7 +117,9 @@ class BackupApi {
       );
     }
 
+    final attempt = '$operation revision=$revision';
     final response = await _request(
+      operation: attempt,
       method: 'PUT',
       uri: uri,
       code: code,
@@ -104,7 +127,7 @@ class BackupApi {
     );
     if (response.statusCode != HttpStatus.ok &&
         response.statusCode != HttpStatus.created) {
-      throw _httpError(response);
+      throw _httpError(attempt, response);
     }
 
     try {
@@ -122,11 +145,13 @@ class BackupApi {
         backedUpAt: _parseDateTime(rawBackedUpAt),
       );
     } on FormatException {
+      logError('$attempt HTTP ${response.statusCode} code=INVALID_RESPONSE');
       throw _invalidResponse();
     }
   }
 
   Future<_HttpResponse> _request({
+    required String operation,
     required String method,
     required Uri uri,
     required String code,
@@ -142,19 +167,22 @@ class BackupApi {
         onRequestOpened: (openedRequest) => request = openedRequest,
       ).timeout(_requestTimeout);
     } on TimeoutException {
+      logError('$operation code=TIMEOUT');
       request?.abort();
       throw const BackupApiException(
         message: 'Máy chủ sao lưu phản hồi quá lâu. Hãy thử lại sau.',
         code: 'TIMEOUT',
         kind: BackupApiErrorKind.temporary,
       );
-    } on IOException {
+    } on IOException catch (error) {
+      logError('$operation code=NETWORK_ERROR', error: error);
       throw const BackupApiException(
         message: 'Không thể kết nối đến máy chủ sao lưu. Hãy kiểm tra mạng và thử lại.',
         code: 'NETWORK_ERROR',
         kind: BackupApiErrorKind.temporary,
       );
     } on FormatException {
+      logError('$operation code=INVALID_BACKUP_CODE');
       throw const BackupApiException(
         message: 'Không thể gửi yêu cầu sao lưu. Hãy kiểm tra mã đã nhập.',
         code: 'INVALID_BACKUP_CODE',
@@ -205,7 +233,13 @@ class BackupApi {
     );
   }
 
-  BackupApiException _httpError(_HttpResponse response) {
+  BackupApiException _httpError(String operation, _HttpResponse response) {
+    final error = _mapHttpError(response);
+    logError('$operation HTTP ${response.statusCode} code=${error.code}');
+    return error;
+  }
+
+  BackupApiException _mapHttpError(_HttpResponse response) {
     final responseCode = _readErrorCode(response.body);
     final retryAfter =
         response.statusCode == HttpStatus.tooManyRequests ||

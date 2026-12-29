@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../data/backup_api.dart';
 import '../data/backup_repository.dart';
 import '../data/backup_store.dart';
@@ -48,11 +49,14 @@ final class BackupViewModel extends ValueNotifier<BackupStatus> {
       connected = await _repository.connect(code, confirmRestore);
     } on BackupApiException {
       rethrow;
-    } on BackupConnectionException {
+    } on BackupConnectionException catch (error, stackTrace) {
+      logError('backup.connect ${error.message}', stackTrace: stackTrace);
       rethrow;
-    } on BackupStoreException {
+    } on BackupStoreException catch (error, stackTrace) {
+      logError('backup.restore', error: error, stackTrace: stackTrace);
       rethrow;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      logError('backup.connect', error: error, stackTrace: stackTrace);
       throw const BackupConnectionException(
         'Không thiết lập được sao lưu. Hãy thử lại.',
       );
@@ -125,9 +129,11 @@ final class BackupViewModel extends ValueNotifier<BackupStatus> {
       _connectionError = error.message;
       shouldRetry = error.kind == BackupApiErrorKind.temporary;
       retryAfter = error.retryAfter;
-    } on BackupConnectionException catch (error) {
+    } on BackupConnectionException catch (error, stackTrace) {
+      logError('backup.push ${error.message}', stackTrace: stackTrace);
       _connectionError = error.message;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      logError('backup.push', error: error, stackTrace: stackTrace);
       _connectionError = 'Không hoàn tất được sao lưu. Hãy thử lại.';
     } finally {
       _send = null;
@@ -162,7 +168,8 @@ final class BackupViewModel extends ValueNotifier<BackupStatus> {
         needsCode: _repository.needsCode,
         connectionError: _repository.configurationError ?? _connectionError,
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
+      logError('backup.refresh', error: error, stackTrace: stackTrace);
       if (_closing || generation != _refreshGeneration) return;
       value = BackupStatus(
         items: value.items,

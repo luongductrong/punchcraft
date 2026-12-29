@@ -47,6 +47,16 @@ flutter run --dart-define=PUNCHCRAFT_BACKUP_URL=http://127.0.0.1:8080
 
 For a deployed API, set `PUNCHCRAFT_BACKUP_URL` to the HTTPS base URL when running or building the app. The app appends the `/v1/backup` route.
 
+## Android error logs
+
+On PowerShell, connect the device over USB and run this for debug or release builds.
+
+```powershell
+flutter logs | Select-String -SimpleMatch '[Punchcraft]'
+```
+
+Backup API failures include the operation, HTTP status when available, and the app's error code. The logs omit backup codes, request and response bodies, and ledger contents.
+
 ## Launcher icon and splash screen
 
 The project configures `punchcraft-icon.png` at the repository root as the Android launcher icon and splash image. After changing this image or its configuration in `pubspec.yaml`, regenerate the native resources:

@@ -1,3 +1,4 @@
+import '../../../core/logging/app_log.dart';
 import 'backup_api.dart';
 import 'backup_store.dart';
 
@@ -91,7 +92,13 @@ final class BackupRepository {
     final ({int revision, Map<String, Object?> payload})? request;
     try {
       request = await _store.loadPayload(next.key);
-    } on BackupStoreException catch (error) {
+    } on BackupStoreException catch (error, stackTrace) {
+      final kind = next.key == BackupStore.configKey ? 'config' : 'day';
+      logError(
+        'backup.prepare $kind revision=${next.revision} code=INVALID_LOCAL_DATA',
+        error: error,
+        stackTrace: stackTrace,
+      );
       await _store.markError(
         next.key,
         next.revision,

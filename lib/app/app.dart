@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/logging/app_log.dart';
 import '../features/backup/presentation/backup_screen.dart';
 import '../features/backup/presentation/backup_setup_screen.dart';
 import '../features/backup/presentation/backup_summary.dart';
@@ -47,7 +48,13 @@ class _AppBootstrapState extends State<_AppBootstrap> {
   }
 
   Future<AppViewModel> _open() async {
-    final model = await AppViewModel.open();
+    final AppViewModel model;
+    try {
+      model = await AppViewModel.open();
+    } catch (error, stackTrace) {
+      logError('app.open', error: error, stackTrace: stackTrace);
+      rethrow;
+    }
     if (mounted) {
       _model = model;
     } else {

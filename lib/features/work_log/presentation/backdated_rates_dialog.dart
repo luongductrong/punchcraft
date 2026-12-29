@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/grouped_number_input.dart';
 import '../../tasks/domain/task_conversion.dart';
@@ -69,7 +70,8 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
       TaskConversion(updated.values).validate();
       await widget.onConfirm(confirmed);
       if (mounted) Navigator.pop(context, true);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      logError('workLog.confirmRates', error: error, stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
         _saving = false;

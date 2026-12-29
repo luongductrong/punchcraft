@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/widgets/app_date_picker.dart';
 import '../../payroll/domain/payroll_period.dart';
@@ -65,7 +66,8 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
         _loading = false;
       });
       _scrollAfterLayout();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      logError('workLog.loadMonth', error: error, stackTrace: stackTrace);
       if (!mounted || request != _loadRequest) return;
       setState(() {
         _error = error;

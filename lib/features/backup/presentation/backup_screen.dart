@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../domain/backup_status.dart';
 
 class BackupScreen extends StatefulWidget {
@@ -31,7 +32,8 @@ class _BackupScreenState extends State<BackupScreen> {
     });
     try {
       await widget.onBackup();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      logError('backup.manual', error: error, stackTrace: stackTrace);
       if (mounted) setState(() => _backupActionError = error.toString());
     } finally {
       if (mounted) setState(() => _backupActionPending = false);

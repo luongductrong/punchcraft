@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/widgets/app_date_picker.dart';
 import '../domain/payroll_period.dart';
@@ -34,7 +35,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
     super.initState();
     _startDay = widget.startDay;
     _period = PayrollPeriod.containing(DateTime.now(), _startDay);
-    _totals = widget.loadTotals(_period);
+    _totals = _loadTotals();
   }
 
   @override
@@ -43,12 +44,21 @@ class _PayrollScreenState extends State<PayrollScreen> {
     if (widget.startDay != _startDay && !_savingStartDay) {
       _startDay = widget.startDay;
       _period = PayrollPeriod.containing(DateTime.now(), _startDay);
-      _totals = widget.loadTotals(_period);
+      _totals = _loadTotals();
     }
   }
 
   void _load() {
-    setState(() => _totals = widget.loadTotals(_period));
+    setState(() => _totals = _loadTotals());
+  }
+
+  Future<PayrollTotals> _loadTotals() async {
+    try {
+      return await widget.loadTotals(_period);
+    } catch (error, stackTrace) {
+      logError('payroll.loadTotals', error: error, stackTrace: stackTrace);
+      rethrow;
+    }
   }
 
   Future<void> _pickPayrollDate() async {
@@ -66,7 +76,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
     if (selected == null || !mounted) return;
     setState(() {
       _period = PayrollPeriod.containing(selected, _startDay);
-      _totals = widget.loadTotals(_period);
+      _totals = _loadTotals();
     });
   }
 
@@ -86,9 +96,10 @@ class _PayrollScreenState extends State<PayrollScreen> {
       setState(() {
         _startDay = value;
         _period = PayrollPeriod.containing(DateTime.now(), _startDay);
-        _totals = widget.loadTotals(_period);
+        _totals = _loadTotals();
       });
-    } catch (_) {
+    } catch (error, stackTrace) {
+      logError('payroll.saveStartDay', error: error, stackTrace: stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Không lưu được ngày bắt đầu kỳ.')),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/exact_value.dart';
 import '../../../shared/formatting/grouped_number_input.dart';
@@ -68,7 +69,8 @@ class _TasksScreenState extends State<TasksScreen> {
     try {
       await widget.onDelete(task.id);
       if (mounted) _showMessage('Đã xóa công việc.');
-    } catch (error) {
+    } catch (error, stackTrace) {
+      logError('tasks.delete', error: error, stackTrace: stackTrace);
       if (mounted) _showMessage(_taskErrorMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -246,7 +248,8 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
         _unitController.text,
       );
       if (mounted) Navigator.pop(context);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      logError('tasks.save', error: error, stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
         _saving = false;
