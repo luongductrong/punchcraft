@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/l10n/app_strings.dart';
+
 class BackupSetupScreen extends StatefulWidget {
   const BackupSetupScreen({
     super.key,
@@ -35,7 +37,7 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
     if (_isConnecting) return;
     final code = _codeController.text.trim();
     if (code.isEmpty) {
-      setState(() => _errorMessage = 'Vui lòng nhập mã kết nối.');
+      setState(() => _errorMessage = AppStrings.backupCodeRequired);
       return;
     }
 
@@ -52,7 +54,7 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
         widget.onConnected?.call();
       } else if (!_restoreWasDeclined) {
         setState(() {
-          _errorMessage = 'Không thể kết nối. Kiểm tra mã rồi thử lại.';
+          _errorMessage = AppStrings.cannotConnectWithCode;
         });
       }
     } catch (error) {
@@ -68,18 +70,16 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('Thay thế dữ liệu trên thiết bị?'),
-        content: const Text(
-          'Dữ liệu hiện có trên thiết bị sẽ bị thay thế bằng dữ liệu trong bản sao lưu. Bạn có muốn tiếp tục không?',
-        ),
+        title: const Text(AppStrings.replaceDataTitle),
+        content: const Text(AppStrings.replaceDataWarning),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Hủy'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Thay thế dữ liệu'),
+            child: const Text(AppStrings.replaceData),
           ),
         ],
       ),
@@ -92,7 +92,7 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Kết nối sao lưu')),
+      appBar: AppBar(title: const Text(AppStrings.connectBackup)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -104,13 +104,13 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
                 const Icon(Icons.cloud_sync_outlined, size: 48),
                 const SizedBox(height: 16),
                 Text(
-                  'Kết nối bản sao lưu',
+                  AppStrings.connectBackupTitle,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Nhập mã để kết nối hoặc khôi phục sổ công đã sao lưu.',
+                  AppStrings.connectBackupInstructions,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium,
                 ),
@@ -125,10 +125,12 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
                   textInputAction: TextInputAction.done,
                   onSubmitted: _isConnecting ? null : (_) => _connect(),
                   decoration: InputDecoration(
-                    labelText: 'Mã sao lưu',
+                    labelText: AppStrings.backupCode,
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
-                      tooltip: _isCodeVisible ? 'Ẩn mã' : 'Hiện mã',
+                      tooltip: _isCodeVisible
+                          ? AppStrings.hideBackupCode
+                          : AppStrings.showBackupCode,
                       onPressed: _isConnecting
                           ? null
                           : () => setState(
@@ -161,7 +163,9 @@ class _BackupSetupScreenState extends State<BackupSetupScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.link),
-                  label: Text(_isConnecting ? 'Đang kết nối...' : 'Kết nối'),
+                  label: Text(
+                    _isConnecting ? AppStrings.connecting : AppStrings.connect,
+                  ),
                 ),
               ],
             ),

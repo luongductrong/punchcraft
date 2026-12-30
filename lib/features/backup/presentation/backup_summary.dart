@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/l10n/app_strings.dart';
 import '../domain/backup_status.dart';
 
 class BackupSummary extends StatelessWidget {
@@ -18,15 +19,16 @@ class BackupSummary extends StatelessWidget {
       final lastBackedUpAt = value.lastBackedUpAt;
 
       final title = switch (true) {
-        _ when value.isSending => 'Đang sao lưu...',
-        _ when value.needsCode => 'Cần kiểm tra mã sao lưu',
-        _ when pendingCount > 0 => 'Còn $pendingCount mục chờ sao lưu',
-        _ when errorCount > 0 => 'Có $errorCount mục báo lỗi',
+        _ when value.isSending => AppStrings.backingUp,
+        _ when value.needsCode => AppStrings.backupCodeNeedsReview,
+        _ when pendingCount > 0 => AppStrings.pendingBackupItems(pendingCount),
+        _ when errorCount > 0 => AppStrings.failedBackupItems(errorCount),
         _ when value.connectionError != null =>
-          'Không kết nối được kho sao lưu',
-        _ when lastBackedUpAt != null =>
-          'Sao lưu lần cuối lúc ${_formatDateTime(context, lastBackedUpAt)}',
-        _ => 'Chưa có bản sao lưu',
+          AppStrings.cannotConnectToBackup,
+        _ when lastBackedUpAt != null => AppStrings.lastBackupAt(
+          _formatDateTime(context, lastBackedUpAt),
+        ),
+        _ => AppStrings.noBackups,
       };
 
       final details = <String>[];
@@ -35,7 +37,7 @@ class BackupSummary extends StatelessWidget {
         details.add(connectionError);
       }
       if (errorCount > 0 && pendingCount > 0) {
-        details.add('$errorCount mục có lỗi khi sao lưu.');
+        details.add(AppStrings.backupItemsWithErrors(errorCount));
       }
       return Card(
         clipBehavior: Clip.antiAlias,

@@ -9,6 +9,7 @@ import '../features/backup/presentation/backup_summary.dart';
 import '../features/payroll/presentation/payroll_screen.dart';
 import '../features/tasks/presentation/tasks_screen.dart';
 import '../features/work_log/presentation/work_log_screen.dart';
+import '../shared/l10n/app_strings.dart';
 import '../shared/theme/app_theme.dart';
 import 'app_view_model.dart';
 
@@ -24,7 +25,7 @@ class PunchcraftApp extends StatelessWidget {
   }
 
   Widget _buildApp(ColorScheme? light, ColorScheme? dark) => MaterialApp(
-    title: 'Sổ công',
+    title: AppStrings.workLog,
     debugShowCheckedModeBanner: true,
     theme: buildAppTheme(Brightness.light, systemColors: light),
     darkTheme: buildAppTheme(Brightness.dark, systemColors: dark),
@@ -98,10 +99,10 @@ class _AppBootstrapState extends State<_AppBootstrap> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Không mở được sổ công trên thiết bị.'),
+              const Text(AppStrings.cannotOpenWorkLog),
               TextButton(
                 onPressed: () => setState(() => _initialization = _open()),
-                child: const Text('Thử lại'),
+                child: const Text(AppStrings.retry),
               ),
             ],
           ),
@@ -210,15 +211,15 @@ class _AppHomeState extends State<_AppHome> {
       destinations: const [
         NavigationDestination(
           icon: Icon(Icons.calendar_month_outlined),
-          label: 'Sổ công',
+          label: AppStrings.workLog,
         ),
         NavigationDestination(
           icon: Icon(Icons.list_alt_outlined),
-          label: 'Công việc',
+          label: AppStrings.tasks,
         ),
         NavigationDestination(
           icon: Icon(Icons.summarize_outlined),
-          label: 'Tổng kết',
+          label: AppStrings.payrollSummary,
         ),
       ],
     ),

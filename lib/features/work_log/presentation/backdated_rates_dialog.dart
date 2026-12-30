@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/grouped_number_input.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../../tasks/domain/task_conversion.dart';
 import '../../tasks/domain/task_definition.dart';
 
@@ -84,9 +85,9 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
     try {
       if (parseGroupedNumber(value ?? '').isPositive) return null;
     } on FormatException {
-      return 'Hãy nhập số hoặc phân số hợp lệ.';
+      return AppStrings.numberOrFractionRequired;
     }
-    return 'Số lượng quy đổi phải lớn hơn 0.';
+    return AppStrings.positiveConversionQuantityRequired;
   }
 
   @override
@@ -95,11 +96,11 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
     final theme = Theme.of(context);
     final error = chain.reachesVnd
         ? _error
-        : 'Chuỗi quy đổi bị trỏ vòng. Hãy chọn đích khác để đến VND.';
+        : AppStrings.backdatedConversionCycle;
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
-        title: const Text('Xác nhận đơn giá'),
+        title: const Text(AppStrings.confirmRates),
         scrollable: true,
         content: SizedBox(
           width: 560,
@@ -128,8 +129,8 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
                           onChanged: (value) => _rateInputs[task.id] = value,
                           validator: _validateRate,
                           decoration: const InputDecoration(
-                            labelText: 'Số lượng quy đổi',
-                            hintText: 'Ví dụ: 500.000 hoặc 1/8',
+                            labelText: AppStrings.conversionQuantity,
+                            hintText: AppStrings.conversionQuantityExample,
                             border: OutlineInputBorder(),
                             errorMaxLines: 8,
                           ),
@@ -139,7 +140,7 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
                           initialValue: _targetFor(task),
                           isExpanded: true,
                           decoration: const InputDecoration(
-                            labelText: 'Quy đổi thành',
+                            labelText: AppStrings.conversionTarget,
                             border: OutlineInputBorder(),
                           ),
                           items: [
@@ -175,13 +176,13 @@ class _BackdatedRatesDialogState extends State<BackdatedRatesDialog> {
         actions: [
           TextButton(
             onPressed: _saving ? null : () => Navigator.pop(context),
-            child: const Text('Hủy'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: _saving || !chain.reachesVnd
                 ? null
                 : () => _confirm(chain.tasks),
-            child: Text(_saving ? 'Đang lưu…' : 'Xác nhận'),
+            child: Text(_saving ? AppStrings.saving : AppStrings.confirm),
           ),
         ],
       ),

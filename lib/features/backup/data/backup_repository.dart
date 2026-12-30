@@ -1,4 +1,5 @@
 import '../../../core/logging/app_log.dart';
+import '../../../shared/l10n/app_strings.dart';
 import 'backup_api.dart';
 import 'backup_store.dart';
 
@@ -25,10 +26,10 @@ final class BackupRepository {
   bool get canPush => isLinked && configurationError == null && !needsCode;
 
   String? get configurationError {
-    if (_api == null) return 'Chưa cấu hình địa chỉ máy chủ sao lưu.';
+    if (_api == null) return AppStrings.backupServerNotConfigured;
     final link = _link;
     if (link != null && link.serverUrl != _serverUrl) {
-      return 'Địa chỉ máy chủ khác với kho sao lưu đã liên kết.';
+      return AppStrings.backupServerChanged;
     }
     return null;
   }
@@ -45,14 +46,14 @@ final class BackupRepository {
     if (error != null) throw BackupConnectionException(error);
     final trimmed = code.trim();
     if (!_codePattern.hasMatch(trimmed)) {
-      throw const BackupConnectionException('Hãy nhập mã sao lưu hợp lệ.');
+      throw const BackupConnectionException(AppStrings.invalidBackupCode);
     }
 
     final backup = await _api!.getBackup(trimmed);
     final link = _link;
     if (link != null && link.id != backup.id) {
       throw const BackupConnectionException(
-        'Mã này thuộc kho khác với kho đang liên kết trên máy.',
+        AppStrings.backupCodeForDifferentStore,
       );
     }
 
@@ -114,7 +115,7 @@ final class BackupRepository {
           : await _api!.putDay(code, next.key, request.payload);
       if (receipt.revision != request.revision) {
         throw const BackupConnectionException(
-          'Máy chủ xác nhận sai phiên bản sao lưu.',
+          AppStrings.unexpectedConfirmedBackupRevision,
         );
       }
       await _store.acknowledge(next.key, receipt);

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../shared/formatting/exact_value.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../../backup/data/backup_store.dart';
 import '../../tasks/data/task_repository.dart';
 import '../../tasks/domain/task_conversion.dart';
@@ -49,7 +50,7 @@ final class WorkLogRepository {
         ];
       });
     } on DatabaseException {
-      throw const WorkLogException('Không đọc được sổ công. Hãy thử lại.');
+      throw const WorkLogException(AppStrings.cannotReadWorkLog);
     }
   }
 
@@ -79,9 +80,7 @@ final class WorkLogRepository {
       }
       return tasks.values.toList(growable: false);
     } on DatabaseException {
-      throw const WorkLogException(
-        'Không đọc được danh sách công việc. Hãy thử lại.',
-      );
+      throw const WorkLogException(AppStrings.cannotReadWorkLogTasks);
     }
   }
 
@@ -93,10 +92,10 @@ final class WorkLogRepository {
     List<TaskDefinition> overrideRules = const [],
   }) async {
     if (!quantity.isPositive || !quantity.isFiniteDecimal) {
-      throw const WorkLogException('Số lượng phải là số thập phân dương.');
+      throw const WorkLogException(AppStrings.invalidWorkQuantity);
     }
     if (taskId == TaskDefinition.vndId) {
-      throw const WorkLogException('Hãy chọn công việc để ghi công.');
+      throw const WorkLogException(AppStrings.taskRequiredForWorkEntry);
     }
 
     try {
@@ -114,9 +113,7 @@ final class WorkLogRepository {
 
         if (overrideRules.isNotEmpty) {
           if (hasSnapshot) {
-            throw const WorkLogException(
-              'Không áp dụng được quy đổi cho ngày này. Hãy mở lại ngày để thử lại.',
-            );
+            throw const WorkLogException(AppStrings.cannotApplyRates);
           }
           _applyConfirmedRules(tasks, taskId, overrideRules);
         }
@@ -133,9 +130,7 @@ final class WorkLogRepository {
           while (missingId != null && !tasks.containsKey(missingId)) {
             final task = catalog[missingId];
             if (task == null) {
-              throw const WorkLogException(
-                'Công việc này không còn trong danh sách.',
-              );
+              throw const WorkLogException(AppStrings.workTaskRemoved);
             }
             tasks[task.id] = task;
             missingId = task.targetId;
@@ -172,14 +167,14 @@ final class WorkLogRepository {
             whereArgs: [entryId, date],
           );
           if (updated == 0) {
-            throw const WorkLogException('Dòng công này không còn tồn tại.');
+            throw const WorkLogException(AppStrings.workEntryNotFound);
           }
         }
         await _backup.markChanged(transaction, date);
       });
       _onLocalChange();
     } on DatabaseException {
-      throw const WorkLogException('Không lưu được dòng công. Hãy thử lại.');
+      throw const WorkLogException(AppStrings.cannotSaveWorkEntry);
     }
   }
 
@@ -197,7 +192,7 @@ final class WorkLogRepository {
       });
       if (changed) _onLocalChange();
     } on DatabaseException {
-      throw const WorkLogException('Không xoá được dòng công. Hãy thử lại.');
+      throw const WorkLogException(AppStrings.cannotDeleteWorkEntry);
     }
   }
 
@@ -207,7 +202,7 @@ final class WorkLogRepository {
     List<TaskDefinition> rules,
   ) {
     const invalidChain = WorkLogException(
-      'Chuỗi quy đổi phải đi từ công việc đã chọn đến VND.',
+      AppStrings.invalidWorkConversionChain,
     );
     var expectedId = taskId;
     final visited = <int>{};

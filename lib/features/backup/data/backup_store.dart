@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../shared/formatting/exact_value.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../../tasks/domain/task_conversion.dart';
 import '../../tasks/domain/task_definition.dart';
 import 'backup_api.dart';
@@ -171,9 +172,7 @@ final class BackupStore {
     } on BackupStoreException {
       rethrow;
     } on DatabaseException {
-      throw const BackupStoreException(
-        'Không khôi phục được bản sao lưu. Dữ liệu trên thiết bị chưa bị thay đổi.',
-      );
+      throw const BackupStoreException(AppStrings.cannotRestoreBackup);
     }
   }
 
@@ -774,19 +773,17 @@ final class BackupStore {
 
   void _validateLink(BackupLink link) {
     if (link.id.trim().isEmpty || link.serverUrl.trim().isEmpty) {
-      throw const BackupStoreException(
-        'Mã sao lưu hoặc địa chỉ máy chủ không hợp lệ.',
-      );
+      throw const BackupStoreException(AppStrings.invalidBackupCodeOrServer);
     }
   }
 
   static const _vnd = TaskDefinition(id: TaskDefinition.vndId, name: 'VND');
 
   static const _invalidBackup = BackupStoreException(
-    'Bản sao lưu có dữ liệu không hợp lệ. Dữ liệu trên thiết bị chưa bị thay đổi.',
+    AppStrings.invalidRestoreData,
   );
   static const _invalidLocalPayload = BackupStoreException(
-    'Không thể chuẩn bị dữ liệu sao lưu. Dữ liệu trên thiết bị vẫn được giữ nguyên.',
+    AppStrings.cannotPrepareBackup,
   );
 }
 

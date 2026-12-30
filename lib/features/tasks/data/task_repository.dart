@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../../shared/formatting/exact_value.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../../backup/data/backup_store.dart';
 import '../domain/task_conversion.dart';
 import '../domain/task_definition.dart';
@@ -38,10 +39,10 @@ final class TaskRepository {
   }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
-      throw const TaskValidationException('Hãy nhập tên công việc.');
+      throw const TaskValidationException(AppStrings.missingTaskName);
     }
     if (id == TaskDefinition.vndId) {
-      throw const TaskValidationException('VND là đích quy đổi mặc định.');
+      throw const TaskValidationException(AppStrings.defaultConversionTarget);
     }
     if (validateTaskUnit(unit) case final message?) {
       throw TaskValidationException(message);
@@ -51,12 +52,10 @@ final class TaskRepository {
       final updated = await _database.transaction((transaction) async {
         final tasks = await load(executor: transaction);
         if (tasks.any((task) => task.id != id && task.name == trimmedName)) {
-          throw const TaskValidationException('Tên công việc đã được sử dụng.');
+          throw const TaskValidationException(AppStrings.duplicateTaskName);
         }
         if (id != null && !tasks.any((task) => task.id == id)) {
-          throw const TaskValidationException(
-            'Công việc này không còn tồn tại.',
-          );
+          throw const TaskValidationException(AppStrings.taskNotFound);
         }
 
         final task = TaskDefinition(
@@ -94,15 +93,13 @@ final class TaskRepository {
       _onLocalChange();
       return updated;
     } on DatabaseException {
-      throw const TaskValidationException(
-        'Không lưu được công việc. Hãy thử lại.',
-      );
+      throw const TaskValidationException(AppStrings.cannotSaveTask);
     }
   }
 
   Future<List<TaskDefinition>> delete(int id) async {
     if (id == TaskDefinition.vndId) {
-      throw const TaskValidationException('VND là đích quy đổi mặc định.');
+      throw const TaskValidationException(AppStrings.defaultConversionTarget);
     }
 
     try {
@@ -112,9 +109,7 @@ final class TaskRepository {
         final tasks = await load(executor: transaction);
         for (final task in tasks) {
           if (task.targetId == id) {
-            throw TaskValidationException(
-              'Công việc “${task.name}” đang quy đổi đến mục này.',
-            );
+            throw TaskValidationException(AppStrings.taskInUse(task.name));
           }
         }
         final deleted = await transaction.delete(
@@ -130,9 +125,7 @@ final class TaskRepository {
       if (changed) _onLocalChange();
       return updated;
     } on DatabaseException {
-      throw const TaskValidationException(
-        'Không xoá được công việc. Hãy thử lại.',
-      );
+      throw const TaskValidationException(AppStrings.cannotDeleteTask);
     }
   }
 }

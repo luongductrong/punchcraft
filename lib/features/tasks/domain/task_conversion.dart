@@ -1,4 +1,5 @@
 import '../../../shared/formatting/exact_value.dart';
+import '../../../shared/l10n/app_strings.dart';
 import 'task_definition.dart';
 
 /// Resolves each task against one table, whether current or captured for a day.
@@ -23,25 +24,19 @@ final class TaskConversion {
     var amount = quantity;
     while (currentId != TaskDefinition.vndId) {
       if (!visited.add(currentId)) {
-        throw const TaskValidationException(
-          'Quy đổi bị trỏ vòng. Hãy chọn một công việc đích khác.',
-        );
+        throw const TaskValidationException(AppStrings.taskConversionCycle);
       }
       final task = _tasks[currentId];
       final rate = task?.rate;
       final targetId = task?.targetId;
       if (rate == null || !rate.isPositive || targetId == null) {
-        throw const TaskValidationException(
-          'Mỗi công việc cần có tỷ lệ dương và quy đổi được đến VND.',
-        );
+        throw const TaskValidationException(AppStrings.invalidTaskConversion);
       }
       amount *= rate;
       currentId = targetId;
     }
     if (!_tasks.containsKey(TaskDefinition.vndId)) {
-      throw const TaskValidationException(
-        'Danh sách công việc thiếu đích VND.',
-      );
+      throw const TaskValidationException(AppStrings.missingCurrencyTarget);
     }
     return amount;
   }

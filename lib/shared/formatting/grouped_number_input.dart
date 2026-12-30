@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../l10n/app_strings.dart';
 import 'display_format.dart';
 import 'exact_value.dart';
 
@@ -13,7 +14,7 @@ ExactValue parseGroupedNumber(String input) {
   final text = _trimNumber(input);
   final raw = text.replaceAll('.', '');
   if (text.contains('.') && groupNumberDigits(raw) != text) {
-    throw const FormatException('Dấu phân cách hàng nghìn không hợp lệ.');
+    throw const FormatException(AppStrings.invalidThousandsSeparator);
   }
   return ExactValue.parse(raw);
 }

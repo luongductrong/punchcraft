@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/logging/app_log.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../domain/backup_status.dart';
 
 class BackupScreen extends StatefulWidget {
@@ -44,15 +45,13 @@ class _BackupScreenState extends State<BackupScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<BackupStatus>(
     valueListenable: widget.status,
     builder: (context, status, child) => Scaffold(
-      appBar: AppBar(title: const Text('Sao lưu')),
+      appBar: AppBar(title: const Text(AppStrings.backup)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           if (status.connectionError != null || status.needsCode) ...[
             _ConnectionErrorCard(
-              error:
-                  status.connectionError ??
-                  'Hãy nhập lại mã sao lưu của kho này.',
+              error: status.connectionError ?? AppStrings.reenterBackupCode,
               onReconnect: status.needsCode ? widget.onReconnect : null,
             ),
             const SizedBox(height: 12),
@@ -63,7 +62,10 @@ class _BackupScreenState extends State<BackupScreen> {
           ],
           _BackupAcknowledgementCard(lastBackedUpAt: status.lastBackedUpAt),
           const SizedBox(height: 18),
-          Text('Dữ liệu', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            AppStrings.backupData,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           if (status.items.isEmpty)
             const _EmptyBackupItems()
@@ -93,8 +95,8 @@ class _BackupScreenState extends State<BackupScreen> {
                 : const Icon(Icons.cloud_upload_outlined),
             label: Text(
               _backupActionPending || status.isSending
-                  ? 'Đang sao lưu...'
-                  : 'Sao lưu ngay',
+                  ? AppStrings.backingUp
+                  : AppStrings.backUpNow,
             ),
           ),
         ),
@@ -115,7 +117,7 @@ class _BackupAcknowledgementCard extends StatelessWidget {
     final localizations = MaterialLocalizations.of(context);
     final localDateTime = lastBackedUpAt?.toLocal();
     final description = switch (localDateTime) {
-      null => 'Chưa có lần sao lưu nào được xác nhận.',
+      null => AppStrings.noConfirmedBackup,
       final dateTime =>
         '${localizations.formatCompactDate(dateTime)}, '
             '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(dateTime))}',
@@ -133,7 +135,10 @@ class _BackupAcknowledgementCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Sao lưu lần cuối', style: theme.textTheme.titleSmall),
+                  Text(
+                    AppStrings.lastBackup,
+                    style: theme.textTheme.titleSmall,
+                  ),
                   const SizedBox(height: 4),
                   Text(description),
                 ],
@@ -160,7 +165,7 @@ class _BackupItemCard extends StatelessWidget {
       details.add(message.trim());
     }
     if (item.errorCode case final code? when code.trim().isNotEmpty) {
-      details.add('Mã lỗi: ${code.trim()}');
+      details.add(AppStrings.backupErrorCode(code.trim()));
     }
 
     return Card(
@@ -173,9 +178,9 @@ class _BackupItemCard extends StatelessWidget {
         subtitle: Text(
           hasError
               ? (details.isEmpty
-                    ? 'Đã xảy ra lỗi khi sao lưu mục này.'
+                    ? AppStrings.backupItemFailed
                     : details.join('\n'))
-              : 'Đang chờ sao lưu',
+              : AppStrings.backupItemPending,
         ),
         isThreeLine: details.length > 1,
       ),
@@ -198,7 +203,9 @@ class _ConnectionErrorCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            onReconnect == null ? 'Lỗi kết nối' : 'Cần kiểm tra mã sao lưu',
+            onReconnect == null
+                ? AppStrings.connectionError
+                : AppStrings.backupCodeNeedsReview,
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 6),
@@ -210,7 +217,7 @@ class _ConnectionErrorCard extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onReconnect,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Kiểm tra mã'),
+                label: const Text(AppStrings.checkBackupCode),
               ),
             ),
           ],
@@ -244,7 +251,7 @@ class _EmptyBackupItems extends StatelessWidget {
           const Icon(Icons.cloud_done_outlined, size: 32),
           const SizedBox(height: 8),
           Text(
-            'Không có mục nào đang chờ sao lưu.',
+            AppStrings.noPendingBackupItems,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../../../core/logging/app_log.dart';
+import '../../../shared/l10n/app_strings.dart';
 
 class BackupApi {
   BackupApi(Uri baseUri, {HttpClient? client})
@@ -111,7 +112,7 @@ class BackupApi {
         stackTrace: stackTrace,
       );
       throw const BackupApiException(
-        message: 'Dữ liệu sao lưu không hợp lệ.',
+        message: AppStrings.invalidBackupData,
         code: 'INVALID_REQUEST',
         kind: BackupApiErrorKind.data,
       );
@@ -170,21 +171,21 @@ class BackupApi {
       logError('$operation code=TIMEOUT');
       request?.abort();
       throw const BackupApiException(
-        message: 'Máy chủ sao lưu phản hồi quá lâu. Hãy thử lại sau.',
+        message: AppStrings.backupServerTimeout,
         code: 'TIMEOUT',
         kind: BackupApiErrorKind.temporary,
       );
     } on IOException catch (error) {
       logError('$operation code=NETWORK_ERROR', error: error);
       throw const BackupApiException(
-        message: 'Không thể kết nối đến máy chủ sao lưu. Hãy kiểm tra mạng và thử lại.',
+        message: AppStrings.backupServerUnreachable,
         code: 'NETWORK_ERROR',
         kind: BackupApiErrorKind.temporary,
       );
     } on FormatException {
       logError('$operation code=INVALID_BACKUP_CODE');
       throw const BackupApiException(
-        message: 'Không thể gửi yêu cầu sao lưu. Hãy kiểm tra mã đã nhập.',
+        message: AppStrings.cannotSendBackupRequest,
         code: 'INVALID_BACKUP_CODE',
         kind: BackupApiErrorKind.authentication,
       );
@@ -249,53 +250,52 @@ class BackupApi {
     switch (response.statusCode) {
       case HttpStatus.unauthorized:
         return const BackupApiException(
-          message: 'Mã sao lưu không đúng. Hãy kiểm tra lại mã đã nhập.',
+          message: AppStrings.incorrectBackupCode,
           code: 'INVALID_BACKUP_CODE',
           kind: BackupApiErrorKind.authentication,
         );
       case HttpStatus.badRequest:
         return const BackupApiException(
-          message: 'Yêu cầu sao lưu không hợp lệ.',
+          message: AppStrings.invalidBackupRequest,
           code: 'INVALID_REQUEST',
           kind: BackupApiErrorKind.data,
         );
       case HttpStatus.conflict:
         if (responseCode == 'REVISION_PAYLOAD_MISMATCH') {
           return const BackupApiException(
-            message: 'Bản sao cùng phiên bản đã có nội dung khác. Hãy kiểm tra và đồng bộ lại.',
+            message: AppStrings.backupRevisionMismatch,
             code: 'REVISION_PAYLOAD_MISMATCH',
             kind: BackupApiErrorKind.data,
           );
         }
         if (responseCode == 'STALE_REVISION') {
           return const BackupApiException(
-            message: 'Phiên bản gửi lên cũ hơn bản sao trên máy chủ.',
+            message: AppStrings.staleBackupRevision,
             code: 'STALE_REVISION',
             kind: BackupApiErrorKind.data,
           );
         }
         return const BackupApiException(
-          message: 'Dữ liệu sao lưu xung đột với phiên bản trên máy chủ.',
+          message: AppStrings.backupConflict,
           code: 'BACKUP_CONFLICT',
           kind: BackupApiErrorKind.data,
         );
       case HttpStatus.unprocessableEntity:
         return const BackupApiException(
-          message:
-              'Dữ liệu sao lưu không hợp lệ. Hãy kiểm tra dữ liệu của mục này.',
+          message: AppStrings.invalidBackupItemData,
           code: 'INVALID_BACKUP_DATA',
           kind: BackupApiErrorKind.data,
         );
       case HttpStatus.tooManyRequests:
         return BackupApiException(
-          message: 'Máy chủ đang nhận quá nhiều yêu cầu. Hãy thử lại sau.',
+          message: AppStrings.backupRateLimited,
           code: 'TOO_MANY_REQUESTS',
           kind: BackupApiErrorKind.temporary,
           retryAfter: retryAfter,
         );
       case HttpStatus.serviceUnavailable:
         return BackupApiException(
-          message: 'Máy chủ sao lưu đang bận. Dữ liệu vẫn được giữ trên thiết bị; hãy thử lại sau.',
+          message: AppStrings.backupServerBusy,
           code: 'BACKUP_UNAVAILABLE',
           kind: BackupApiErrorKind.temporary,
           retryAfter: retryAfter,
@@ -303,13 +303,13 @@ class BackupApi {
       default:
         if (response.statusCode >= HttpStatus.internalServerError) {
           return const BackupApiException(
-            message: 'Máy chủ sao lưu đang gặp sự cố. Dữ liệu vẫn được giữ trên thiết bị; hãy thử lại sau.',
+            message: AppStrings.backupServerError,
             code: 'SERVER_UNAVAILABLE',
             kind: BackupApiErrorKind.temporary,
           );
         }
         return const BackupApiException(
-          message: 'Không thể hoàn tất yêu cầu sao lưu. Hãy thử lại sau.',
+          message: AppStrings.backupRequestFailed,
           code: 'HTTP_ERROR',
           kind: BackupApiErrorKind.temporary,
         );
@@ -373,7 +373,7 @@ class BackupApi {
 
   static BackupApiException _invalidResponse() {
     return const BackupApiException(
-      message: 'Máy chủ trả về dữ liệu sao lưu không hợp lệ. Hãy thử lại sau.',
+      message: AppStrings.invalidBackupResponse,
       code: 'INVALID_RESPONSE',
       kind: BackupApiErrorKind.temporary,
     );

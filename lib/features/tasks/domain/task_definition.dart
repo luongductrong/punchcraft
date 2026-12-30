@@ -1,4 +1,5 @@
 import '../../../shared/formatting/exact_value.dart';
+import '../../../shared/l10n/app_strings.dart';
 
 final class TaskDefinition {
   const TaskDefinition({
@@ -32,7 +33,7 @@ final _unitWhitespace = RegExp(r'\s', unicode: true);
 
 String? validateTaskUnit(String? unit) =>
     unit != null && _unitWhitespace.hasMatch(unit)
-    ? 'Đơn vị chỉ được có một từ và không chứa khoảng trắng.'
+    ? AppStrings.invalidTaskUnit
     : null;
 
 final class TaskValidationException implements Exception {

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../../../shared/widgets/app_date_picker.dart';
 import '../domain/payroll_period.dart';
 import '../domain/payroll_totals.dart';
@@ -71,7 +72,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
           : (_period.start.isAfter(rangeEnd) ? rangeEnd : _period.start),
       firstDate: rangeStart,
       lastDate: rangeEnd,
-      helpText: 'Chọn ngày trong kỳ lương',
+      helpText: AppStrings.selectPayrollDate,
     );
     if (selected == null || !mounted) return;
     setState(() {
@@ -102,7 +103,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
       logError('payroll.saveStartDay', error: error, stackTrace: stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không lưu được ngày bắt đầu kỳ.')),
+          const SnackBar(content: Text(AppStrings.cannotSavePayrollStart)),
         );
       }
     } finally {
@@ -115,7 +116,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
     final theme = Theme.of(context);
     final formatter = MaterialLocalizations.of(context).formatCompactDate;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tổng kết')),
+      appBar: AppBar(title: const Text(AppStrings.payrollSummary)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -125,12 +126,15 @@ class _PayrollScreenState extends State<PayrollScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Kỳ lương', style: theme.textTheme.titleMedium),
+                  Text(
+                    AppStrings.payrollPeriod,
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       IconButton(
-                        tooltip: 'Kỳ trước',
+                        tooltip: AppStrings.previousPayrollPeriod,
                         onPressed: () => _move(false),
                         icon: const Icon(Icons.chevron_left),
                       ),
@@ -141,7 +145,10 @@ class _PayrollScreenState extends State<PayrollScreen> {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             child: Text(
-                              '${formatter(_period.start)} – ${formatter(_period.endInclusive)}',
+                              AppStrings.payrollDateRange(
+                                formatter(_period.start),
+                                formatter(_period.endInclusive),
+                              ),
                               textAlign: TextAlign.center,
                               style: theme.textTheme.titleSmall,
                             ),
@@ -149,7 +156,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Kỳ sau',
+                        tooltip: AppStrings.nextPayrollPeriod,
                         onPressed: () => _move(true),
                         icon: const Icon(Icons.chevron_right),
                       ),
@@ -158,7 +165,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Expanded(child: Text('Ngày bắt đầu kỳ')),
+                      const Expanded(child: Text(AppStrings.payrollStartDay)),
                       DropdownButton<int>(
                         value: _startDay,
                         onChanged: _savingStartDay ? null : _changeStartDay,
@@ -194,10 +201,10 @@ class _PayrollScreenState extends State<PayrollScreen> {
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       children: [
-                        const Text('Không tải được tổng kết kỳ lương.'),
+                        const Text(AppStrings.cannotLoadPayrollSummary),
                         TextButton(
                           onPressed: _load,
-                          child: const Text('Thử lại'),
+                          child: const Text(AppStrings.retry),
                         ),
                       ],
                     ),
@@ -216,7 +223,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tổng thu nhập',
+                            AppStrings.totalIncome,
                             style: theme.textTheme.titleMedium,
                           ),
                           const SizedBox(height: 8),
@@ -231,10 +238,13 @@ class _PayrollScreenState extends State<PayrollScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text('Theo công việc', style: theme.textTheme.titleMedium),
+                  Text(
+                    AppStrings.incomeByTask,
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   if (totals.groups.isEmpty)
-                    const Text('Chưa có công trong kỳ này.'),
+                    const Text(AppStrings.noWorkInPayrollPeriod),
                   for (
                     var index = 0;
                     index < totals.groups.length;

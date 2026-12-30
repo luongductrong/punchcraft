@@ -4,6 +4,7 @@ import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/exact_value.dart';
 import '../../../shared/formatting/grouped_number_input.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../../tasks/domain/task_definition.dart';
 import '../data/work_log_repository.dart';
 import '../domain/work_day.dart';
@@ -106,16 +107,16 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Xóa dòng công?'),
-        content: Text('Xóa “${entry.taskName}” khỏi ngày này?'),
+        title: const Text(AppStrings.deleteWorkEntryTitle),
+        content: Text(AppStrings.deleteWorkEntryPrompt(entry.taskName)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Hủy'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton.tonal(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Xóa'),
+            child: const Text(AppStrings.delete),
           ),
         ],
       ),
@@ -160,12 +161,12 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
                       children: [
                         const Icon(Icons.edit_calendar_outlined, size: 44),
                         const SizedBox(height: 12),
-                        const Text('Chưa có dòng công nào'),
+                        const Text(AppStrings.noWorkEntries),
                         const SizedBox(height: 6),
                         Text(
                           _tasks.any((task) => !task.isCurrency)
-                              ? 'Thêm công việc đã làm trong ngày này.'
-                              : 'Tạo công việc ở mục Công việc để ghi công.',
+                              ? AppStrings.addWorkForDay
+                              : AppStrings.createTaskBeforeLogging,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -193,12 +194,12 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Sửa',
+                                tooltip: AppStrings.editWorkEntryTooltip,
                                 onPressed: () => _edit(entry),
                                 icon: const Icon(Icons.edit_outlined),
                               ),
                               IconButton(
-                                tooltip: 'Xóa',
+                                tooltip: AppStrings.delete,
                                 onPressed: () => _delete(entry),
                                 icon: const Icon(Icons.delete_outline),
                               ),
@@ -221,7 +222,7 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
                   children: [
                     const Expanded(
                       child: Text(
-                        'Tổng ngày',
+                        AppStrings.dayTotal,
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -237,7 +238,7 @@ class _WorkDayScreenState extends State<WorkDayScreen> {
                           ? null
                           : () => _edit(),
                       icon: const Icon(Icons.add),
-                      label: const Text('Thêm'),
+                      label: const Text(AppStrings.add),
                     ),
                   ],
                 ),
@@ -317,7 +318,7 @@ class _EntryEditorState extends State<_EntryEditor> {
   Future<void> _save() async {
     final task = _selectedTask;
     if (task == null) {
-      setState(() => _error = 'Chọn một công việc trước khi lưu.');
+      setState(() => _error = AppStrings.selectTaskBeforeSaving);
       return;
     }
     ExactValue quantity;
@@ -327,9 +328,7 @@ class _EntryEditorState extends State<_EntryEditor> {
         throw const FormatException();
       }
     } catch (_) {
-      setState(
-        () => _error = 'Nhập số lượng lớn hơn 0. Có thể dùng số thập phân.',
-      );
+      setState(() => _error = AppStrings.positiveQuantityRequired);
       return;
     }
 
@@ -367,7 +366,11 @@ class _EntryEditorState extends State<_EntryEditor> {
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
-        title: Text(widget.entry == null ? 'Thêm dòng công' : 'Sửa dòng công'),
+        title: Text(
+          widget.entry == null
+              ? AppStrings.addWorkEntry
+              : AppStrings.editWorkEntry,
+        ),
         scrollable: true,
         content: SizedBox(
           width: 560,
@@ -379,7 +382,7 @@ class _EntryEditorState extends State<_EntryEditor> {
                 initialValue: _taskId,
                 isExpanded: true,
                 decoration: const InputDecoration(
-                  labelText: 'Công việc',
+                  labelText: AppStrings.tasks,
                   border: OutlineInputBorder(),
                 ),
                 items: [
@@ -402,8 +405,8 @@ class _EntryEditorState extends State<_EntryEditor> {
                 ),
                 inputFormatters: const [GroupedNumberInputFormatter()],
                 decoration: InputDecoration(
-                  labelText: 'Số lượng',
-                  hintText: 'Ví dụ: 215,5',
+                  labelText: AppStrings.quantity,
+                  hintText: AppStrings.quantityExample,
                   border: const OutlineInputBorder(),
                   suffix: switch (_selectedTask?.unit) {
                     final String unit => ConstrainedBox(
@@ -420,8 +423,12 @@ class _EntryEditorState extends State<_EntryEditor> {
               )) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Quy đổi: ${formatExactValue(rate)} '
-                  '${widget.tasks.firstWhere((target) => target.id == targetId).name}',
+                  AppStrings.workEntryConversion(
+                    formatExactValue(rate),
+                    widget.tasks
+                        .firstWhere((target) => target.id == targetId)
+                        .name,
+                  ),
                 ),
               ],
               const SizedBox(height: 12),
@@ -438,9 +445,11 @@ class _EntryEditorState extends State<_EntryEditor> {
                   spacing: 12,
                   runSpacing: 4,
                   children: [
-                    const Text('Tạm tính'),
+                    const Text(AppStrings.estimatedTotal),
                     Text(
-                      estimate == null ? '—' : formatVnd(estimate),
+                      estimate == null
+                          ? AppStrings.notAvailable
+                          : formatVnd(estimate),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -459,14 +468,16 @@ class _EntryEditorState extends State<_EntryEditor> {
         actions: [
           TextButton(
             onPressed: _saving ? null : () => Navigator.pop(context),
-            child: const Text('Hủy'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: _saving ? null : _save,
             child: Text(
               _saving
-                  ? 'Đang lưu…'
-                  : (widget.confirmRates ? 'Tiếp tục' : 'Lưu'),
+                  ? AppStrings.saving
+                  : (widget.confirmRates
+                        ? AppStrings.continueAction
+                        : AppStrings.save),
             ),
           ),
         ],
@@ -478,5 +489,5 @@ class _EntryEditorState extends State<_EntryEditor> {
 String _workLogErrorMessage(Object error) => switch (error) {
   WorkLogException(:final message) ||
   TaskValidationException(:final message) => message,
-  _ => 'Không cập nhật được dòng công. Hãy thử lại.',
+  _ => AppStrings.cannotUpdateWorkEntry,
 };

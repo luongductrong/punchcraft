@@ -1,6 +1,8 @@
+import '../l10n/app_strings.dart';
 import 'exact_value.dart';
 
-String formatVnd(BigInt amount) => '${_groupThousands(amount.toString())} đ';
+String formatVnd(BigInt amount) =>
+    AppStrings.vndAmount(_groupThousands(amount.toString()));
 
 String formatExactValue(ExactValue value) =>
     groupNumberDigits(value.toString());

@@ -4,6 +4,7 @@ import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
 import '../../../shared/formatting/exact_value.dart';
 import '../../../shared/formatting/grouped_number_input.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../domain/task_definition.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -49,16 +50,16 @@ class _TasksScreenState extends State<TasksScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Xóa công việc?'),
-        content: Text('Bạn có chắc muốn xóa “${task.name}”?'),
+        title: const Text(AppStrings.deleteTaskTitle),
+        content: Text(AppStrings.deleteTaskPrompt(task.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Hủy'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton.tonal(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Xóa'),
+            child: const Text(AppStrings.delete),
           ),
         ],
       ),
@@ -68,7 +69,7 @@ class _TasksScreenState extends State<TasksScreen> {
     setState(() => _busy = true);
     try {
       await widget.onDelete(task.id);
-      if (mounted) _showMessage('Đã xóa công việc.');
+      if (mounted) _showMessage(AppStrings.taskDeleted);
     } catch (error, stackTrace) {
       logError('tasks.delete', error: error, stackTrace: stackTrace);
       if (mounted) _showMessage(_taskErrorMessage(error));
@@ -84,18 +85,18 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   String _targetName(int? id) {
-    if (id == TaskDefinition.vndId) return 'VND';
+    if (id == TaskDefinition.vndId) return AppStrings.currencyCode;
     for (final task in widget.tasks) {
       if (task.id == id) return task.name;
     }
-    return 'Chưa chọn';
+    return AppStrings.noConversionTargetSelected;
   }
 
   @override
   Widget build(BuildContext context) {
     final tasks = widget.tasks.where((task) => !task.isCurrency).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Công việc')),
+      appBar: AppBar(title: const Text(AppStrings.tasks)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : tasks.isEmpty
@@ -108,7 +109,7 @@ class _TasksScreenState extends State<TasksScreen> {
                 final task = tasks[index];
                 final rateLabel = switch (task.rate) {
                   final rate? => formatExactValue(rate),
-                  null => '—',
+                  null => AppStrings.notAvailable,
                 };
                 return Card(
                   child: ListTile(
@@ -118,10 +119,13 @@ class _TasksScreenState extends State<TasksScreen> {
                     ),
                     title: Text(task.name),
                     subtitle: Text(
-                      '$rateLabel → ${_targetName(task.targetId)}',
+                      AppStrings.taskConversion(
+                        rateLabel,
+                        _targetName(task.targetId),
+                      ),
                     ),
                     trailing: PopupMenuButton<String>(
-                      tooltip: 'Tùy chọn công việc',
+                      tooltip: AppStrings.taskOptions,
                       onSelected: (value) {
                         if (value == 'edit') _editTask(task);
                         if (value == 'delete') {
@@ -131,11 +135,11 @@ class _TasksScreenState extends State<TasksScreen> {
                       itemBuilder: (context) => [
                         const PopupMenuItem(
                           value: 'edit',
-                          child: Text('Chỉnh sửa'),
+                          child: Text(AppStrings.editTaskMenu),
                         ),
                         const PopupMenuItem(
                           value: 'delete',
-                          child: Text('Xóa'),
+                          child: Text(AppStrings.delete),
                         ),
                       ],
                     ),
@@ -146,7 +150,7 @@ class _TasksScreenState extends State<TasksScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : () => _editTask(),
         icon: const Icon(Icons.add),
-        label: const Text('Thêm công việc'),
+        label: const Text(AppStrings.addTask),
       ),
     );
   }
@@ -169,11 +173,11 @@ class _EmptyTasks extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Chưa có công việc',
+            AppStrings.noTasks,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 6),
-          const Text('Thêm công việc để thiết lập số lượng quy đổi.'),
+          const Text(AppStrings.addTaskForConversion),
         ],
       ),
     ),
@@ -271,7 +275,7 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
       canPop: !_saving,
       child: AlertDialog(
         title: Text(
-          widget.task == null ? 'Thêm công việc' : 'Chỉnh sửa công việc',
+          widget.task == null ? AppStrings.addTask : AppStrings.editTask,
         ),
         content: SizedBox(
           width: 560,
@@ -287,11 +291,11 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
                     autofocus: true,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
-                      labelText: 'Tên công việc',
+                      labelText: AppStrings.taskName,
                       errorMaxLines: 8,
                     ),
                     validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Vui lòng nhập tên công việc.'
+                        ? AppStrings.taskNameRequired
                         : null,
                   ),
                   const SizedBox(height: 12),
@@ -300,9 +304,9 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
                     enabled: !_saving,
                     autovalidateMode: AutovalidateMode.onUserInteraction,
                     decoration: const InputDecoration(
-                      labelText: 'Đơn vị',
-                      hintText: 'Ví dụ: ngày, giờ',
-                      helperText: 'Có thể để trống.',
+                      labelText: AppStrings.unit,
+                      hintText: AppStrings.unitExample,
+                      helperText: AppStrings.optionalUnit,
                       errorMaxLines: 8,
                     ),
                     validator: validateTaskUnit,
@@ -316,21 +320,21 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
                       GroupedNumberInputFormatter(allowFraction: true),
                     ],
                     decoration: const InputDecoration(
-                      labelText: 'Số lượng quy đổi',
-                      hintText: 'Ví dụ: 500.000 hoặc 1/8',
+                      labelText: AppStrings.conversionQuantity,
+                      hintText: AppStrings.conversionQuantityExample,
                       errorMaxLines: 8,
                     ),
                     validator: (value) {
                       final text = value?.trim() ?? '';
                       if (text.isEmpty) {
-                        return 'Vui lòng nhập số lượng quy đổi.';
+                        return AppStrings.conversionQuantityRequired;
                       }
                       try {
                         if (!parseGroupedNumber(text).isPositive) {
-                          return 'Số lượng quy đổi phải lớn hơn 0.';
+                          return AppStrings.positiveConversionQuantityRequired;
                         }
                       } on FormatException {
-                        return 'Số lượng không hợp lệ. Hãy nhập số hoặc phân số.';
+                        return AppStrings.invalidConversionQuantity;
                       }
                       return null;
                     },
@@ -340,14 +344,16 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
                     initialValue: selectedTarget,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      labelText: 'Quy đổi thành',
+                      labelText: AppStrings.conversionTarget,
                     ),
                     items: targets
                         .map(
                           (target) => DropdownMenuItem<int>(
                             value: target.id,
                             child: Text(
-                              target.isCurrency ? 'VND' : target.name,
+                              target.isCurrency
+                                  ? AppStrings.currencyCode
+                                  : target.name,
                             ),
                           ),
                         )
@@ -373,11 +379,11 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
         actions: [
           TextButton(
             onPressed: _saving ? null : () => Navigator.pop(context),
-            child: const Text('Hủy'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: _saving ? null : _save,
-            child: const Text('Lưu'),
+            child: const Text(AppStrings.save),
           ),
         ],
       ),
@@ -387,4 +393,4 @@ class _TaskEditorDialogState extends State<_TaskEditorDialog> {
 
 String _taskErrorMessage(Object error) => error is TaskValidationException
     ? error.message
-    : 'Không cập nhật được công việc. Hãy thử lại.';
+    : AppStrings.cannotUpdateTask;

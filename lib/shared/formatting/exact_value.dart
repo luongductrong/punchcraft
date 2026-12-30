@@ -1,10 +1,12 @@
+import '../l10n/app_strings.dart';
+
 /// A reduced fraction used for quantities and conversion rates.
 final class ExactValue {
   ExactValue._(this.numerator, this.denominator);
 
   factory ExactValue._reduced(BigInt numerator, BigInt denominator) {
     if (denominator == BigInt.zero) {
-      throw const FormatException('Mẫu số phải khác 0.');
+      throw const FormatException(AppStrings.zeroDenominator);
     }
     if (denominator.isNegative) {
       numerator = -numerator;
@@ -26,7 +28,7 @@ final class ExactValue {
 
     final decimal = _decimalPattern.firstMatch(text);
     if (decimal == null) {
-      throw const FormatException('Hãy nhập số hợp lệ.');
+      throw const FormatException(AppStrings.invalidNumber);
     }
     final digits = decimal[3] ?? '';
     return ExactValue._reduced(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_date_picker.dart';
 import '../../payroll/domain/payroll_period.dart';
@@ -115,7 +116,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
       initialDate: _anchor,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100, 12, 31),
-      helpText: 'Chọn ngày',
+      helpText: AppStrings.selectDate,
     );
     if (picked == null || !mounted) return;
     _showDate(picked);
@@ -137,15 +138,15 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sổ công'),
+        title: const Text(AppStrings.workLog),
         actions: [
           IconButton(
-            tooltip: 'Chọn ngày',
+            tooltip: AppStrings.selectDate,
             onPressed: _pickDate,
             icon: const Icon(Icons.calendar_month_outlined),
           ),
           IconButton(
-            tooltip: 'Hôm nay',
+            tooltip: AppStrings.today,
             onPressed: () => _showDate(DateUtils.dateOnly(DateTime.now())),
             icon: const Icon(Icons.today_outlined),
           ),
@@ -154,7 +155,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openDay(DateUtils.dateOnly(DateTime.now())),
         icon: const Icon(Icons.add),
-        label: const Text('Ghi công hôm nay'),
+        label: const Text(AppStrings.logWorkToday),
       ),
       body: Column(
         children: [
@@ -165,7 +166,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
                 IconButton(
                   onPressed: () =>
                       _showDate(DateTime(_anchor.year, _anchor.month - 1)),
-                  tooltip: 'Tháng trước',
+                  tooltip: AppStrings.previousMonth,
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Expanded(
@@ -175,7 +176,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Text(
-                        _monthTitle(_anchor),
+                        AppStrings.monthTitle(_anchor),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
@@ -185,7 +186,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
                 IconButton(
                   onPressed: () =>
                       _showDate(DateTime(_anchor.year, _anchor.month + 1)),
-                  tooltip: 'Tháng sau',
+                  tooltip: AppStrings.nextMonth,
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],
@@ -228,11 +229,11 @@ class _Legend extends StatelessWidget {
         children: [
           Icon(Icons.circle, size: 12, color: colors.today),
           const SizedBox(width: 6),
-          const Flexible(child: Text('Hôm nay')),
+          const Flexible(child: Text(AppStrings.today)),
           const SizedBox(width: 18),
           Icon(Icons.circle, size: 12, color: colors.payrollCutoff),
           const SizedBox(width: 6),
-          const Flexible(child: Text('Ngày chốt lương')),
+          const Flexible(child: Text(AppStrings.payrollCutoff)),
         ],
       ),
     );
@@ -241,7 +242,12 @@ class _Legend extends StatelessWidget {
 
 const _minRowHeight = 62.0;
 const _cellPadding = 12.0;
-const _columnLabels = ['CÔNG VIỆC', 'SỐ LƯỢNG', 'THÀNH TIỀN', 'TỔNG NGÀY'];
+const _columnLabels = [
+  AppStrings.taskColumn,
+  AppStrings.quantityColumn,
+  AppStrings.amountColumn,
+  AppStrings.dayTotalColumn,
+];
 const _dateTextStyle = TextStyle(fontWeight: FontWeight.w600);
 const _totalTextStyle = TextStyle(fontWeight: FontWeight.w700);
 
@@ -292,7 +298,7 @@ class _WorkLogTable extends StatelessWidget {
         ).ceilToDouble() +
         _cellPadding * 2;
 
-    var dateWidth = textWidth('NGÀY', headerStyle) + 1;
+    var dateWidth = textWidth(AppStrings.dateColumn, headerStyle) + 1;
     final widths = [
       for (final label in _columnLabels) textWidth(label, headerStyle),
     ];
@@ -302,7 +308,7 @@ class _WorkLogTable extends StatelessWidget {
         double.infinity,
       );
       dateWidth = dateWidth.clamp(
-        textWidth(_weekday(date), weekdayStyle) + 1,
+        textWidth(AppStrings.weekday(date.weekday), weekdayStyle) + 1,
         double.infinity,
       );
       final day = daysByDate[date];
@@ -340,7 +346,11 @@ class _WorkLogTable extends StatelessWidget {
                   scrollController: horizontalScroll,
                   background: colors.surfaceContainerHighest,
                   dateWidth: dateWidth,
-                  dateCell: Text('NGÀY', style: headerStyle, softWrap: false),
+                  dateCell: Text(
+                    AppStrings.dateColumn,
+                    style: headerStyle,
+                    softWrap: false,
+                  ),
                   details: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: _WorkColumns(
@@ -454,8 +464,8 @@ class _WorkLogDayRow extends StatelessWidget {
                 softWrap: false,
                 semanticsLabel: [
                   dateLabel,
-                  if (isToday) 'Hôm nay',
-                  if (isPayday) 'Ngày chốt lương',
+                  if (isToday) AppStrings.today,
+                  if (isPayday) AppStrings.payrollCutoff,
                 ].join(', '),
                 style: bodyStyle
                     .merge(_dateTextStyle)
@@ -466,7 +476,7 @@ class _WorkLogDayRow extends StatelessWidget {
                     ),
               ),
               Text(
-                _weekday(date),
+                AppStrings.weekday(date.weekday),
                 style: bodyStyle.merge(theme.textTheme.bodySmall),
                 softWrap: false,
               ),
@@ -483,7 +493,7 @@ class _WorkLogDayRow extends StatelessWidget {
                       if (entries.isEmpty)
                         _WorkColumns(
                           widths: columnWidths,
-                          cells: const ['—', '', ''],
+                          cells: const [AppStrings.notAvailable, '', ''],
                           style: bodyStyle.copyWith(color: colors.outline),
                         ),
                       for (final entry in entries)
@@ -500,7 +510,9 @@ class _WorkLogDayRow extends StatelessWidget {
                 ),
                 _WorkCell(
                   width: columnWidths.last,
-                  label: workDay == null ? '—' : formatVnd(workDay!.total),
+                  label: workDay == null
+                      ? AppStrings.notAvailable
+                      : formatVnd(workDay!.total),
                   style: totalStyle.copyWith(
                     color: workDay == null ? colors.outline : null,
                   ),
@@ -638,16 +650,3 @@ const _headStyle = TextStyle(
 
 String _shortDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-
-String _weekday(DateTime date) => const [
-  '',
-  'Thứ Hai',
-  'Thứ Ba',
-  'Thứ Tư',
-  'Thứ Năm',
-  'Thứ Sáu',
-  'Thứ Bảy',
-  'Chủ Nhật',
-][date.weekday];
-
-String _monthTitle(DateTime date) => 'Tháng ${date.month} năm ${date.year}';

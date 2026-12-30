@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/logging/app_log.dart';
+import '../../../shared/l10n/app_strings.dart';
 import '../data/backup_api.dart';
 import '../data/backup_repository.dart';
 import '../data/backup_store.dart';
@@ -57,9 +58,7 @@ final class BackupViewModel extends ValueNotifier<BackupStatus> {
       rethrow;
     } catch (error, stackTrace) {
       logError('backup.connect', error: error, stackTrace: stackTrace);
-      throw const BackupConnectionException(
-        'Không thiết lập được sao lưu. Hãy thử lại.',
-      );
+      throw const BackupConnectionException(AppStrings.cannotSetUpBackup);
     }
     if (connected) {
       _connectionError = null;
@@ -134,7 +133,7 @@ final class BackupViewModel extends ValueNotifier<BackupStatus> {
       _connectionError = error.message;
     } catch (error, stackTrace) {
       logError('backup.push', error: error, stackTrace: stackTrace);
-      _connectionError = 'Không hoàn tất được sao lưu. Hãy thử lại.';
+      _connectionError = AppStrings.cannotFinishBackup;
     } finally {
       _send = null;
       await _refresh();
@@ -176,13 +175,13 @@ final class BackupViewModel extends ValueNotifier<BackupStatus> {
         lastBackedUpAt: value.lastBackedUpAt,
         isSending: _send != null,
         needsCode: _repository.needsCode,
-        connectionError: 'Không đọc được trạng thái sao lưu.',
+        connectionError: AppStrings.cannotReadBackupStatus,
       );
     }
   }
 
   String _labelFor(String key) {
-    if (key == BackupStore.configKey) return 'Cấu hình sổ công';
+    if (key == BackupStore.configKey) return AppStrings.backupSettings;
     final parts = key.split('-');
     return parts.length == 3 ? '${parts[2]}/${parts[1]}/${parts[0]}' : key;
   }
