@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/logging/app_log.dart';
 import '../../../shared/formatting/display_format.dart';
+import '../../../shared/theme/app_theme.dart';
 import '../../../shared/widgets/app_date_picker.dart';
 import '../../payroll/domain/payroll_period.dart';
 import '../data/work_log_repository.dart';
@@ -218,26 +219,27 @@ class _Legend extends StatelessWidget {
   const _Legend();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-    child: const Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.circle, size: 12, color: _todayColor),
-        SizedBox(width: 6),
-        Flexible(child: Text('Hôm nay')),
-        SizedBox(width: 18),
-        Icon(Icons.circle, size: 12, color: _paydayColor),
-        SizedBox(width: 6),
-        Flexible(child: Text('Ngày chốt lương')),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<CalendarColors>()!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.circle, size: 12, color: colors.today),
+          const SizedBox(width: 6),
+          const Flexible(child: Text('Hôm nay')),
+          const SizedBox(width: 18),
+          Icon(Icons.circle, size: 12, color: colors.payrollCutoff),
+          const SizedBox(width: 6),
+          const Flexible(child: Text('Ngày chốt lương')),
+        ],
+      ),
+    );
+  }
 }
 
 const _minRowHeight = 62.0;
-const _todayColor = Colors.teal;
-const _paydayColor = Colors.deepOrange;
 const _cellPadding = 12.0;
 const _columnLabels = ['CÔNG VIỆC', 'SỐ LƯỢNG', 'THÀNH TIỀN', 'TỔNG NGÀY'];
 const _dateTextStyle = TextStyle(fontWeight: FontWeight.w600);
@@ -424,13 +426,14 @@ class _WorkLogDayRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final calendarColors = theme.extension<CalendarColors>()!;
     final isToday = DateUtils.isSameDay(date, today);
     final payday = PayrollPeriod.containing(date, payrollStartDay).endInclusive;
     final isPayday = DateUtils.isSameDay(date, payday);
     final dateLabel = _shortDate(date);
     final entries = workDay?.entries ?? const <WorkEntry>[];
     final background = isToday
-        ? Color.alphaBlend(_todayColor.withValues(alpha: .08), colors.surface)
+        ? calendarColors.todayBackground
         : colors.surface;
     return InkWell(
       onTap: () => onOpen(date),
@@ -458,8 +461,8 @@ class _WorkLogDayRow extends StatelessWidget {
                     .merge(_dateTextStyle)
                     .copyWith(
                       color: isPayday
-                          ? _paydayColor
-                          : (isToday ? _todayColor : null),
+                          ? calendarColors.payrollCutoff
+                          : (isToday ? calendarColors.today : null),
                     ),
               ),
               Text(

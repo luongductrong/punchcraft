@@ -1,3 +1,5 @@
+import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/logging/app_log.dart';
@@ -7,22 +9,27 @@ import '../features/backup/presentation/backup_summary.dart';
 import '../features/payroll/presentation/payroll_screen.dart';
 import '../features/tasks/presentation/tasks_screen.dart';
 import '../features/work_log/presentation/work_log_screen.dart';
+import '../shared/theme/app_theme.dart';
 import 'app_view_model.dart';
 
 class PunchcraftApp extends StatelessWidget {
   const PunchcraftApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return DynamicColorBuilder(builder: _buildApp);
+    }
+    return _buildApp(null, null);
+  }
+
+  Widget _buildApp(ColorScheme? light, ColorScheme? dark) => MaterialApp(
     title: 'Sổ công',
     debugShowCheckedModeBanner: true,
-    theme: ThemeData(
-      colorSchemeSeed: const Color(0xFF28664A),
-      dialogTheme: const DialogThemeData(
-        insetPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 24),
-        constraints: BoxConstraints(minWidth: 336, maxWidth: 640),
-      ),
-    ),
+    theme: buildAppTheme(Brightness.light, systemColors: light),
+    darkTheme: buildAppTheme(Brightness.dark, systemColors: dark),
+    // themeMode: ThemeMode.system,
+    themeMode: ThemeMode.light, // force light mode
     locale: const Locale('vi', 'VN'),
     supportedLocales: const [Locale('vi', 'VN')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
