@@ -55,6 +55,11 @@ Flutter recommends separating the UI and data layers. Punchcraft applies that bo
 
 Keep code with its owner until there is a clear reason to share it. Name directories after a specific responsibility. Avoid catch-all directories such as `common/`, `helpers/`, or `utils/` and files such as `constants.dart` that hold constants from multiple features. Endpoint constants belong in the API service. Business calculation rules belong to the feature that owns them.
 
+## App colors and text
+
+- Define app-owned Flutter colors in [`lib/shared/theme/app_theme.dart`](lib/shared/theme/app_theme.dart), including fallback palettes and colors for specific UI states. In widgets, read colors from the active `ColorScheme` or a named semantic color in a theme extension. Use the same approach for colors used by a single widget.
+- Define all app-owned Flutter text shown or read to users in [`lib/shared/l10n/app_strings.dart`](lib/shared/l10n/app_strings.dart). This includes titles, labels, tooltips, hints, accessibility text, and user-facing errors from validation, repositories, or API services. Use `AppStrings` constants for fixed text and small methods for messages with parameters. Keep the catalog in plain Dart.
+
 ## Dependency direction and state
 
 - The default call flow is `Screen → ViewModel → Repository → Service → HTTP client or local source`. When there is a use case, put it between the ViewModel and the Repository. Widgets render the state they receive and send events to the layer that owns it.
